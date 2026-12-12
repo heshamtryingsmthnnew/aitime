@@ -573,7 +573,7 @@ const certainty = mapVerificationToCertainty(
 
     cost_meta: {
       llm_calls: llmCalls,
-      model: process.env.SOLUTION_MODEL || 'claude-sonnet-4-5',
+      model: process.env.SOLUTION_MODEL || 'claude-sonnet-5-5',
       normalized_used: normalizedUsed,
       advanced_verification_used: advancedVerificationUsed,
       cas_used: casResult !== null,
@@ -616,7 +616,9 @@ function applyAdvancedVerification(artifact, { casResult = null, auditResult = n
     // verdict === 'unavailable': keep Tier 1 badge/reason unchanged
   }
 
-  if (mode === 'physics' && auditResult && auditResult.used) {
+  // agrees === null means the audit produced no usable result (cut off or
+  // unparseable): keep the badge/reason unchanged, like CAS 'unavailable'.
+  if (mode === 'physics' && auditResult && auditResult.used && typeof auditResult.agrees === 'boolean') {
     finalBadge = 'checked';
     finalCertainty = 'low';
     finalReasonCode = null;

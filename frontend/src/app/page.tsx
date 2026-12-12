@@ -1678,6 +1678,9 @@ export default function Home() {
             ? "You've reached this month's solve limit on the free plan."
             : "You've reached today's solve limit on the free plan.")
         );
+      } else if (axios.isAxiosError(err) && err.response?.data?.reason === 'model_output_truncated') {
+        // The model's reply was cut off: no answer, no badge, just this line.
+        setExtractError(err.response.data?.error || 'This solution ran too long to finish. Try splitting the problem into smaller parts.');
       }
       console.error(err);
       artifactRef.current = null;

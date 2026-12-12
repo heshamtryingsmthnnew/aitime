@@ -42,9 +42,9 @@ const batchUpload = multer({
   },
 });
 
-const BUILD_VERSION = "v5.2.0-landing";
+const BUILD_VERSION = "v5.2.1-sonnet55";
 const WOLFRAM_APP_ID = process.env.WOLFRAM_APP_ID;
-const SOLUTION_MODEL = process.env.SOLUTION_MODEL || 'claude-sonnet-4-5';
+const SOLUTION_MODEL = process.env.SOLUTION_MODEL || 'claude-sonnet-5-5';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -1789,13 +1789,14 @@ Mode: math`;
 
     const message = await client.messages.create({
       model: SOLUTION_MODEL,
-      max_tokens: 1200,
-      temperature,
+      max_tokens: 2048,
+      thinking: { type: 'between_tools' }, // Sonnet 5.5 rejects temperature; thinking off keeps the 2048-token budget for the answer
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
     });
 
-    rawModelOutput = message.content[0].text || '';
+    assertNotTruncated(message, 'solveOne math');
+    rawModelOutput = message.content.find((b) => b.type === 'text')?.text || '';
 
     try {
       const parsed = extractJsonObject(rawModelOutput);
@@ -1851,13 +1852,14 @@ Mode: physics`;
 
     const physicsMessage = await client.messages.create({
       model: SOLUTION_MODEL,
-      max_tokens: 1200,
-      temperature,
+      max_tokens: 2048,
+      thinking: { type: 'between_tools' }, // Sonnet 5.5 rejects temperature; thinking off keeps the 2048-token budget for the answer
       system: systemPrompt,
       messages: [{ role: 'user', content: physicsUserPrompt }],
     });
 
-    rawModelOutput = physicsMessage.content[0].text || '';
+    assertNotTruncated(physicsMessage, 'solveOne physics');
+    rawModelOutput = physicsMessage.content.find((b) => b.type === 'text')?.text || '';
 
     try {
       const parsed = extractJsonObject(rawModelOutput);
@@ -1938,6 +1940,17 @@ Mode: physics`;
   });
 
   return { artifact, answer, structuredSolution, verification, mathPayload, safeMode };
+}
+
+// A reply cut off at max_tokens is never parsed: a fragment must not reach a
+// badge. Every Sonnet call whose output becomes an answer checks this first.
+const TRUNCATED_ERROR_MESSAGE = 'This solution ran too long to finish. Try splitting the problem into smaller parts.';
+function assertNotTruncated(message, where) {
+  if (message?.stop_reason === 'max_tokens') {
+    const err = new Error(`Model output hit max_tokens (${where})`);
+    err.code = 'MODEL_OUTPUT_TRUNCATED';
+    throw err;
+  }
 }
 
 app.post('/solve', async (req, res) => {
@@ -2088,13 +2101,14 @@ Mode: ${safeMode}`;
 
       const message = await client.messages.create({
         model: SOLUTION_MODEL,
-        max_tokens: 1200,
-        temperature,
+        max_tokens: 2048,
+        thinking: { type: 'between_tools' }, // Sonnet 5.5 rejects temperature; thinking off keeps the 2048-token budget for the answer
         system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
       });
 
-      rawModelOutput = message.content[0].text || '';
+      assertNotTruncated(message, '/solve math');
+      rawModelOutput = message.content.find((b) => b.type === 'text')?.text || '';
 
       console.log('\n=== CLAUDE RAW RESPONSE ===');
       console.log(rawModelOutput);
@@ -2197,13 +2211,14 @@ Mode: physics`;
 
       const physicsMessage = await client.messages.create({
         model: SOLUTION_MODEL,
-        max_tokens: 1200,
-        temperature,
+        max_tokens: 2048,
+        thinking: { type: 'between_tools' }, // Sonnet 5.5 rejects temperature; thinking off keeps the 2048-token budget for the answer
         system: physicsSystemPrompt,
         messages: [{ role: 'user', content: physicsUserPrompt }],
       });
 
-      rawModelOutput = physicsMessage.content[0].text || '';
+      assertNotTruncated(physicsMessage, '/solve physics');
+      rawModelOutput = physicsMessage.content.find((b) => b.type === 'text')?.text || '';
 
       console.log('\n=== CLAUDE RAW RESPONSE (PHYSICS) ===');
       console.log(rawModelOutput);
@@ -2396,7 +2411,8 @@ Mode: physics`;
       answer: '',
       verificationStatus: 'unavailable',
       verificationDetails: null,
-      verificationReason: 'internal_error',
+      verificationReason: err.code === 'MODEL_OUTPUT_TRUNCATED' ? 'model_output_truncated' : 'internal_error',
+      ...(err.code === 'MODEL_OUTPUT_TRUNCATED' ? { reason: 'model_output_truncated', error: TRUNCATED_ERROR_MESSAGE } : {}),
       extractedMathPayload: null,
       structuredSolution: null,
       artifact: null,
@@ -3340,12 +3356,13 @@ app.post('/batch/extract', requirePro, batchUpload.single('file'), async (req, r
     const splitMessage = await client.messages.create({
       model: SOLUTION_MODEL,
       max_tokens: 2048,
-      temperature: 0,
+      thinking: { type: 'between_tools' }, // Sonnet 5.5 rejects temperature; thinking off keeps the 2048-token budget for the answer
       system: `You split ${safeMode} problem sets into individual problems. Return a JSON array of strings — one string per problem. Each string should be a complete, self-contained problem statement. Remove numbering prefixes (1., 2., a), b), etc.). Return ONLY the JSON array, no other text, no markdown fences.`,
       messages: [{ role: 'user', content: `Split these into individual problems:\n\n${sourceText.slice(0, 8000)}` }],
     });
 
-    const rawSplit = splitMessage.content[0].text?.trim() || '[]';
+    assertNotTruncated(splitMessage, 'batch split');
+    const rawSplit = splitMessage.content.find((b) => b.type === 'text')?.text?.trim() || '[]';
     let problems = [];
     try {
       const cleaned = rawSplit.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
@@ -3441,7 +3458,7 @@ app.post('/batch/solve', requirePro, async (req, res) => {
           .catch(err => console.error('[batch] DB log failed:', err.message));
       } catch (err) {
         summary.failed++;
-        send({ type: 'problem_failed', index: idx, error: err.message });
+        send({ type: 'problem_failed', index: idx, error: err.code === 'MODEL_OUTPUT_TRUNCATED' ? TRUNCATED_ERROR_MESSAGE : err.message });
         logEvent({
           kind: 'batch.problem_failed',
           severity: 'warn',

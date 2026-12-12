@@ -48,14 +48,26 @@ Return a JSON object with this exact structure:
 
   try {
     const message = await client.messages.create({
-      model: 'claude-sonnet-4-5',
+      model: 'claude-sonnet-5-5',
       max_tokens: 512,
-      temperature: 0.3,
+      thinking: { type: 'between_tools' }, // Sonnet 5.5 rejects temperature; thinking off keeps the 512-token budget for the answer
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
     });
 
-    const raw = message.content[0]?.text || '';
+    // A reply cut off at max_tokens is never parsed: report the audit unavailable.
+    if (message.stop_reason === 'max_tokens') {
+      return {
+        agrees: null,
+        audit_answer: firstAnswer,
+        method: 'unknown',
+        confidence: 'low',
+        note: 'Audit failed: output was cut off at the token limit.',
+        dimensional: checkDimensional(firstAnswer),
+      };
+    }
+
+    const raw = message.content.find((b) => b.type === 'text')?.text || '';
     let parsed;
 
     try {
