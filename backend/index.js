@@ -2614,8 +2614,9 @@ app.post('/verify', async (req, res) => {
     });
     const fallback = safeMode === 'math'
       ? { cas: { verdict: 'unavailable', wolfram_result: null, expression_checked: null, used: true } }
-      : { audit: { agrees: false, audit_answer: null, method: null,
-                   confidence: 'low', note: null, dimensional: false, used: true } };
+      // A crash is "audit unavailable", never a disagreement (agrees: null).
+      : { audit: { agrees: null, verdict: null, audit_answer: null, method: null,
+                   confidence: 'low', note: 'Audit failed due to an internal error.', dimensional: false, used: true } };
     return res.json({ ...fallback, artifact: null });
   }
 });

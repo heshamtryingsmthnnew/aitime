@@ -117,7 +117,8 @@ Reason: zero extra cost, zero extra latency, simpler architecture.
 
 ### Pivot 6: OpenAI → Anthropic (Claude) ✅ COMPLETE
 Migrated entirely to Anthropic SDK (@anthropic-ai/sdk v0.88.0).
-Solution generation: claude-sonnet-4-5
+Solution generation: claude-sonnet-4-5 (moved to claude-sonnet-5-5 on
+2026-12-12 after 4.5's retirement — see Section 9, v5.2.1-sonnet55)
 Normalization embedded in solution call — no separate model needed.
 OpenAI fully removed from codebase.
 
@@ -332,10 +333,15 @@ The audit result is always labeled as an audit, never as verification.
 
 ## 7. AI Model Architecture (Locked)
 
-- Solution generation: claude-sonnet-4-5
-- Physics audit: claude-sonnet-4-5 (physicsAudit.js)
+- Solution generation: claude-sonnet-5-5 (since v5.2.1-sonnet55, 2026-12-12;
+  claude-sonnet-4-5 was retired 2026-11-30)
+- Physics audit: claude-sonnet-5-5 (physicsAudit.js)
+- Sonnet 5.5 accepts no `temperature`: every Sonnet call sends
+  `thinking: { type: 'between_tools' }` (thinking off) and reads the first
+  text block. The Haiku 4.5 calls (image extraction, Wolfram equivalence
+  check) are unchanged.
 - Normalization: embedded in solution call — no separate model
-- CAS future: claude-sonnet-4-5
+- CAS future: claude-sonnet-5-5
 - OpenAI: fully removed
 - Haiku evaluated on 8-problem test matrix (MODEL_COMPARISON.md) — scored 100% of Sonnet quality, but reverted to Sonnet by founder decision.
 
@@ -2152,6 +2158,58 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
     server; the production check remains an open item below.
   - BUILD_VERSION bumped v5.1.1-preterm-fixes -> v5.2.0-landing.
 
+✅ Sonnet 5.5 Migration + Truncation Guard (v5.2.1-sonnet55) ✅ LIVE 2026-12-12
+  - **Outage, 2026-11-30 to 2026-12-12:** claude-sonnet-4-5 was retired on
+    2026-11-30 (the API returns 404 "was retired"). SOLUTION_MODEL is not set
+    on Railway, so production used the code default, claude-sonnet-4-5, and
+    every live /solve failed from 2026-11-30 until commit d984a62 deployed on
+    2026-12-12. /health kept returning ok throughout, because it never calls
+    the model (Principles & Learnings #25). Physics audits failed the same way.
+  - Model moved to claude-sonnet-5-5: SOLUTION_MODEL default (index.js),
+    physicsAudit.js, and artifact.js's cost_meta.model default. Sonnet 5.5
+    rejects any `temperature`, so the five Sonnet calls in index.js (math and
+    physics on /solve, the same two in solveOne, the batch split) and the
+    audit send `thinking: { type: 'between_tools' }` instead (thinking off).
+    The old 0.2/0.3 temperatures are gone; Sonnet 5.5 offers no setting.
+    Replies are read with `content.find((b) => b.type === 'text')`, not
+    `content[0]`. Haiku 4.5 calls unchanged.
+  - max_tokens 1200 -> 2048 on the four solve calls. Sonnet 5.5 writes longer
+    answers: in a local test a plain quadratic (x^2 - 5x + 6 = 0) was cut off
+    at exactly 1200 tokens and the legacy fallback parser showed `"explan` as
+    the final answer under a "checked" badge.
+  - Truncation guard: assertNotTruncated() (index.js) throws
+    MODEL_OUTPUT_TRUNCATED when a reply's stop_reason is max_tokens, before
+    any parsing, on the four solve calls and the batch split. /solve returns
+    500 with reason 'model_output_truncated', no artifact and no badge, and
+    the message "This solution ran too long to finish. Try splitting the
+    problem into smaller parts." The frontend shows it on the composer's
+    inline error line (extractError). Batch problems fail with the same
+    message; a cut-off batch split fails as "Extraction failed".
+    physicsAudit.js returns agrees: null ("Audit failed: output was cut off
+    at the token limit.") when its reply is cut off.
+  - An audit with no usable result (agrees === null: cut off, unreadable, or
+    the audit's own internal error) no longer reads as a disagreement.
+    applyAdvancedVerification() (artifact.js) applies the audit badge only
+    when agrees is a boolean; otherwise the badge stays unchanged, the same
+    as CAS 'unavailable'. Previously these showed "Alternative method
+    returned a different result — review recommended."
+  - Follow-up, prepared with this doc update: /verify's crash fallback for
+    physics returned agrees: false. It now returns agrees: null, verdict:
+    null, note "Audit failed due to an internal error." The UI already
+    avoided "different result" on this path (the frontend's fallback merge
+    reads audit.verdict, which the crash response never carried), so this
+    corrects the API payload, not a visible screen.
+  - Tested locally against Sonnet 5.5 with SUPABASE_URL pointed at a dead
+    address (no production writes): derivative (Wolfram confirmed, badge
+    verified), quadratic (1,123 tokens, math.js verified), incline physics +
+    audit (consistent, badge checked), forced cut-offs via a test-only 60-token
+    override for /solve (error, no badge) and the audit (unavailable, badge
+    unchanged), and a forced /verify crash for physics and math. Production:
+    /health showed v5.2.1-sonnet55 at 15:35:52 UTC, the live frontend bundle
+    contains the new error handling, and the founder ran one real solve on
+    the live site successfully.
+  - BUILD_VERSION bumped v5.2.0-landing -> v5.2.1-sonnet55.
+
 🔲 Phase 6 — remaining deployment/monetization items (not in Phase 6b's scope)
   - Production Supabase Auth redirect URL — still proposed, not applied
     (tracked in Open Items, Phase 6a §4).
@@ -2185,7 +2243,9 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
 
 Backend (/backend)
   - Express + @anthropic-ai/sdk (OpenAI fully removed)
-  - Model: claude-sonnet-4-5 for solution generation (SOLUTION_MODEL env var override supported)
+  - Model: claude-sonnet-5-5 for solution generation (SOLUTION_MODEL env var
+    override supported; not set on Railway as of 2026-12-12). Was
+    claude-sonnet-4-5 until v5.2.1-sonnet55 (retired 2026-11-30).
   - /solve: working; reads mode, ignores detailLevel (removed)
   - Validation engine: solid (equation substitution, system checks,
     inequality, numeric, MVP fallbacks)
@@ -2240,7 +2300,8 @@ Backend (/backend)
     (d/dx[...], ln(x)) — distinct from normalized_expression (math.js syntax).
     Equations/systems return null; Tier 1 handles those. Extracted in index.js
     parsing block as wolframQueryFromModel, stored on structuredSolution.
-  - physicsAudit.js: LIVE — second Claude call (claude-sonnet-4-5, temp 0.3)
+  - physicsAudit.js: LIVE — second Claude call (claude-sonnet-5-5, thinking off;
+    was claude-sonnet-4-5 at temp 0.3 until v5.2.1-sonnet55)
     instructed to use a different physical method. Returns { agrees,
     audit_answer, method, confidence, note, dimensional }. Lightweight unit
     regex for dimensional analysis.
@@ -2434,7 +2495,8 @@ Frontend (/frontend/src/app/page.tsx)
   - Wedge two-column body: items-center (was items-start).
   - Sidebar: vertical stripe SVG data URI, 1px/12px, rgba(255,255,255,0.03).
     Grain opacity raised to 0.055. Amber focus accent removed entirely.
-  - max_tokens: 1200 (both model calls). /solve no longer runs CAS/audit.
+  - max_tokens: 1200 (both model calls; raised to 2048 in v5.2.1-sonnet55).
+    /solve no longer runs CAS/audit.
   - New POST /verify endpoint: CAS (math) or physics audit independently.
     casLogger moved to /verify. logCasEvent called on every /verify math call.
   - artifact.js: wolfram_query in solution output. Frontend Artifact type updated.
@@ -3257,6 +3319,28 @@ Public Landing Page (BRIEF_LANDING_PAGE.md v5.2.0, new)
     server-side auth check, which is out of this brief's scope). Existing
     OG image placeholder unchanged.
   - BUILD_VERSION: "v5.2.0-landing"
+
+Sonnet 5.5 Migration + Truncation Guard (v5.2.1-sonnet55, new)
+  - backend/index.js: SOLUTION_MODEL default 'claude-sonnet-5-5'. Five Sonnet
+    calls (solveOne math/physics, /solve math/physics, /batch/extract split)
+    send thinking: { type: 'between_tools' } instead of temperature and read
+    the first text block. Solve calls max_tokens 2048. New module-level
+    assertNotTruncated(message, where) + TRUNCATED_ERROR_MESSAGE, called
+    right after each of those five model calls. /solve's outer catch maps
+    MODEL_OUTPUT_TRUNCATED to verificationReason/reason
+    'model_output_truncated' plus error: TRUNCATED_ERROR_MESSAGE.
+    /batch/solve sends that message on problem_failed. /verify crash
+    fallback (physics): agrees: null, verdict: null.
+  - backend/physicsAudit.js: claude-sonnet-5-5, thinking off, max_tokens 512;
+    stop_reason max_tokens -> returns agrees: null with a "cut off" note
+    (logged as audit.parse_fail by /verify).
+  - backend/artifact.js: cost_meta.model default 'claude-sonnet-5-5'.
+    applyAdvancedVerification() applies the physics audit badge only when
+    auditResult.agrees is a boolean.
+  - frontend/src/app/page.tsx: doSolve's catch shows
+    err.response.data.error on the inline extractError line when reason is
+    'model_output_truncated'.
+  - BUILD_VERSION: "v5.2.1-sonnet55"
 ```
 
 ## 11a. What Claude Code Should Never Do
@@ -3548,6 +3632,15 @@ Public Landing Page (BRIEF_LANDING_PAGE.md v5.2.0, new)
     context demands zero duplication (stricter than the in-app `?? 3`
     convenience-fallback pattern used elsewhere, which is fine for a UI
     already gated behind knowing billingStatus is loading).
+25. A retired model fails silently behind a green /health. claude-sonnet-4-5
+    was retired 2026-11-30 and every live /solve failed until 2026-12-12,
+    while /health kept returning ok, because /health never calls the model.
+    Track Anthropic's deprecation and retirement dates for every model ID the
+    code names (SOLUTION_MODEL default, physicsAudit.js, the Haiku calls in
+    index.js and wolfram.js), and after any model change confirm one real
+    solve, not only /health. Corollary: a model reply that stopped at
+    max_tokens is never parsed or badged; it becomes an error (solve) or
+    "unavailable" (audit), never a fragment under a verification badge.
 
 ---
 ## 12. Library & History (Locked)
@@ -3952,13 +4045,14 @@ Prints recent events with aggregations by kind and severity.
   unset (must be `backend`) — both services were building/scanning the repo root
   instead of their actual app subdirectory, silently serving stale builds
   (Railway kept running v5.0.0-production after the push) until set.
-- [OPEN — Phase 6a] Production finding, NOT fixed (out of brief scope — no feature
-  work): a longer differentiation problem's model response was truncated by
-  `max_tokens: 1200`, produced unparseable JSON, and degraded honestly to badge
-  "checked" / VALIDATION_INCONCLUSIVE rather than crashing (the fallback path
-  worked as designed). Whether 1200 is too tight for longer step-by-step solutions
-  is worth a dedicated look — reopen trigger: recurrence in production logs, or
-  founder decides to size a fix now.
+- [CLOSED — v5.2.1-sonnet55] max_tokens: 1200 truncation. Raised to 2048 on the
+  four solve calls, and a reply that stops at max_tokens is no longer parsed:
+  /solve returns an error with no badge (see Section 9). Originally a Phase 6a
+  production finding (a long differentiation degraded to "checked"); on
+  Sonnet 5.5 a plain quadratic hit the cap in a local test.
+- [OPEN — watch] Token headroom on Sonnet 5.5: local solves used 900–1,123 of
+  2,048 output tokens. Reopen trigger: model_output_truncated errors in
+  production logs (solve.exception events with "hit max_tokens").
 - [OPEN — product decision, Pre-Term Bug Pass] Graphable scope for
   limits/definite-integrals/derivatives-at-a-point: investigated, not
   changed (founder explicitly asked to see the classification before any
