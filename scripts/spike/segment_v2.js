@@ -16,7 +16,7 @@ const backendRequire = createRequire(path.join(__dirname, '..', '..', 'backend',
 backendRequire('dotenv').config({ path: path.join(__dirname, '..', '..', 'backend', '.env'), quiet: true });
 const Anthropic = backendRequire('@anthropic-ai/sdk');
 
-const MODEL = process.env.SOLUTION_MODEL || 'claude-sonnet-4-5';
+const MODEL = process.env.SOLUTION_MODEL || 'claude-sonnet-5-5';
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 // ── Prompt text (the only text sent to the model) ───────────────────────────
@@ -146,11 +146,11 @@ async function segment(problem, working) {
       const res = await client.messages.create({
         model: MODEL,
         max_tokens: 8000,
-        temperature: 0,
+        thinking: { type: 'between_tools' }, // matches production: Sonnet 5.5 rejects temperature; thinking off
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content: userPrompt(problem, working) }],
       });
-      const raw = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+      const raw = res.content.find((b) => b.type === 'text')?.text || '';
       let parsed = null;
       let parseError = null;
       try { parsed = extractJson(raw); } catch (e) { parseError = e.message; }

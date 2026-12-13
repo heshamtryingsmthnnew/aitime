@@ -2,6 +2,9 @@
 //   node scripts/spike/run_v2.js            Phase A: 29 development fixtures, fresh model calls
 //   node scripts/spike/run_v2.js --reuse    re-check stored model output (only if the prompt
 //                                           is byte-identical to the stored run) — tuning aid
+//   node scripts/spike/run_v2.js --out v2_refreeze
+//                                           writes REPORT_v2_refreeze.md / results_v2_refreeze.json
+//                                           (model-forced re-freeze run); Phase A files untouched
 //
 // Ground truth (first_wrong_step, all_wrong_steps, error_claim, final_claim,
 // final_expected) is read ONLY by the self-tests and the scorer. segment_v2()
@@ -27,8 +30,26 @@ const ROUND1 = require('./fixtures.json');
 const ROUND2 = require('./fixtures_holdout.json');
 const ANNOT = require('./regression_annotations.json').all_wrong_steps;
 const CONCURRENCY = 5;
-const REPORT_PATH = path.join(__dirname, 'REPORT_v2_regression.md');
-const RESULTS_PATH = path.join(__dirname, 'results_v2_regression.json');
+const OUT_STEM = (() => { const i = process.argv.indexOf('--out'); return i > 0 ? process.argv[i + 1] : 'v2_regression'; })();
+const IS_PHASE_A = OUT_STEM === 'v2_regression';
+const REPORT_PATH = path.join(__dirname, `REPORT_${OUT_STEM}.md`);
+const RESULTS_PATH = path.join(__dirname, `results_${OUT_STEM}.json`);
+
+// Usage capture for the cost line (harness-side; does not change what segment_v2 sends).
+const USAGE = [];
+{
+  const { createRequire } = require('module');
+  const sdk = createRequire(path.join(__dirname, '..', '..', 'backend', 'package.json'))('@anthropic-ai/sdk');
+  const Messages = (sdk.default || sdk.Anthropic || sdk).Messages;
+  const orig = Messages.prototype.create;
+  Messages.prototype.create = function (...args) { return orig.apply(this, args).then((r) => { if (r && r.usage) USAGE.push(r.usage); return r; }); };
+}
+const PRICES = { 'claude-sonnet-5-5': { input: 2.0, output: 10.0, cache_read: 0.1 } }; // USD per MTok, list price 2026-11-03
+function costOf() {
+  const t = USAGE.reduce((a, u) => ({ input: a.input + (u.input_tokens || 0), output: a.output + (u.output_tokens || 0), cache_read: a.cache_read + (u.cache_read_input_tokens || 0), cache_write: a.cache_write + (u.cache_creation_input_tokens || 0) }), { input: 0, output: 0, cache_read: 0, cache_write: 0 });
+  const p = PRICES[MODEL];
+  return { calls: USAGE.length, ...t, usd: p ? (t.input * p.input + t.output * p.output + t.cache_read * p.cache_read + t.cache_write * p.input * 1.25) / 1e6 : null };
+}
 const PROMPT_SHA = sha256(SYSTEM_PROMPT);
 
 // Development set: rounds 1 and 2, with the §6 annotations and final_expected
@@ -239,9 +260,10 @@ function buildReport({ st, runs, scores, startedAt, hashAfter, reuse }) {
   const runOf = (id) => runs.find((r) => r.id === id);
   const fixOf = (id) => FIXTURES.find((f) => f.id === id);
 
-  L.push('# Check Spike v2 — Phase A Regression Report');
+  L.push(IS_PHASE_A ? '# Check Spike v2 — Phase A Regression Report' : '# Check Spike v2 — Re-freeze Regression Report (model-forced)');
   L.push('');
-  L.push(`${reuse ? `Model outputs from the fresh run of ${reuse.generated}; report re-rendered ${startedAt} with \`--reuse\` (no model calls; prompt hash identical)` : `Generated ${startedAt}`} by \`node scripts/spike/run_v2.js\`. Model \`${MODEL}\`, temperature 0, one call per fixture, ${FIXTURES.length} development fixtures (rounds 1 and 2). Carry-forward grading (locked 2026-11-30). Raw model output and checker output for every fixture: \`scripts/spike/results_v2_regression.json\`.`);
+  L.push(`${reuse ? `Model outputs from the fresh run of ${reuse.generated}; report re-rendered ${startedAt} with \`--reuse\` (no model calls; prompt hash identical)` : `Generated ${startedAt}`} by \`node scripts/spike/run_v2.js\`. Model \`${MODEL}\`, temperature 0, one call per fixture, ${FIXTURES.length} development fixtures (rounds 1 and 2). Carry-forward grading (locked 2026-11-30). Raw model output and checker output for every fixture: \`scripts/spike/${path.basename(RESULTS_PATH)}\`.`);
+  if (!IS_PHASE_A) { L.push(''); L.push('Model-forced re-freeze: `claude-sonnet-4-5` was retired on 2026-11-30 and Sonnet 5.5 rejects `temperature`. `segment_v2.js` was changed only in its API call, to match the production backend: default model `claude-sonnet-5-5`, `temperature: 0` replaced by `thinking: { type: \'between_tools\' }` (thinking off), reply read from the first text block. Prompt text and `claims_v2.js` unchanged. This run is the new baseline for Phase B; the Phase A report (`REPORT_v2_regression.md`, Sonnet 4.5) stays as it was.'); }
   L.push('');
   L.push('Development-set results: v2 was tuned on these fixtures, so this is not evidence of generalization. Phase B (blind) is the test. This report states results; it decides nothing.');
   L.push('');
@@ -256,7 +278,7 @@ function buildReport({ st, runs, scores, startedAt, hashAfter, reuse }) {
   L.push('');
   L.push(`Prompt (SYSTEM_PROMPT) sha256: \`${PROMPT_SHA}\`. Phase B must run against these exact hashes.`);
   L.push('');
-  L.push('Freeze history (Phase A): the first freeze candidate (`claims_v2.js` `004d251a…`, same `segment_v2.js`) failed its fresh confirmation run — H3 (control) was flagged on line 2. Cause: a checker bug in an addition beyond the brief\'s table: an integrand written on the line in a substitution variable (`∫ u du`) was compared as an x-integrand without the du/dx factor. Fixed generically (any integrand written in a registered substitution variable now stands for g(u(x))·u′(x) dx — antiderivative `integrand`, `remaining` integrands, and integrand rewrites), re-frozen, and confirmed by the fresh run this report is built from. On the earlier fresh run the model had omitted the optional `integrand` field for the same line, so the bug was invisible: model output at temperature 0 varied between two runs with an identical prompt.');
+  if (IS_PHASE_A) L.push('Freeze history (Phase A): the first freeze candidate (`claims_v2.js` `004d251a…`, same `segment_v2.js`) failed its fresh confirmation run — H3 (control) was flagged on line 2. Cause: a checker bug in an addition beyond the brief\'s table: an integrand written on the line in a substitution variable (`∫ u du`) was compared as an x-integrand without the du/dx factor. Fixed generically (any integrand written in a registered substitution variable now stands for g(u(x))·u′(x) dx — antiderivative `integrand`, `remaining` integrands, and integrand rewrites), re-frozen, and confirmed by the fresh run this report is built from. On the earlier fresh run the model had omitted the optional `integrand` field for the same line, so the bug was invisible: model output at temperature 0 varied between two runs with an identical prompt.');
   L.push('');
 
   // 2. Self-tests
@@ -412,13 +434,14 @@ function buildReport({ st, runs, scores, startedAt, hashAfter, reuse }) {
   L.push('');
   L.push('- Development set: v2 was built and tuned on these 29 fixtures. Nothing here measures generalization.');
   L.push('- Typed input; author-written errors; one model, temperature 0, one call per fixture.');
-  L.push('- Temperature 0 is not fully deterministic here: across fresh runs with the identical prompt, the model transcribed H3 line 2 differently (with and without the optional `integrand` field). A single clean run is one sample; Phase B\'s variants are the real samples.');
+  if (IS_PHASE_A) L.push('- Temperature 0 is not fully deterministic here: across fresh runs with the identical prompt, the model transcribed H3 line 2 differently (with and without the optional `integrand` field). A single clean run is one sample; Phase B\'s variants are the real samples.');
   L.push('- Known limitation (brief §4, not fixed): a line combining earlier sub-term results (a sum of separately differentiated pieces) is checked against the true derivative, so a consequence of a sub-term error can be flagged twice.');
   L.push('- Explicit-problem `equation` lines (logarithmic differentiation) are checked against the problem\'s `definitions` (truth), not against the previous line — per the brief\'s table. They carry no value forward.');
   L.push('- Implicit problems are sampled on the curve F(x, y) = 0 (roots found by scanning y ∈ [−12, 12] and bisecting at each of the 12 single-variable x points; up to 12 points), so an answer that is equal only on the curve is not flagged.');
   L.push('- Additions beyond the brief\'s §4 table: `antiderivative` accepts an optional `integrand` when the line itself writes the integral ("∫ g dx = …"): the result is checked against g, and g against the basis integrand. A `rewrite` whose basis is an antiderivative step is checked by differentiation (antiderivatives may differ by a constant). `parts_apply` with no remaining integral and a `substitution_setup` with nothing to check are S1 (unverifiable).');
   L.push('- Expressions in §11 are raw `math.simplify()` output, not formatted for students; the wording is a harness template, not a designed product string.');
   L.push('- Step alignment to fixture lines is by normalized text match (same rule as rounds 1–2), a scoring aid only.');
+  if (!IS_PHASE_A) { const c = costOf(); L.push(''); L.push('## 14. API cost'); L.push(''); L.push(`${c.calls} API responses. Input ${c.input} tokens, output ${c.output} tokens, cache read ${c.cache_read}, cache write ${c.cache_write}. ${c.usd === null ? 'No price on file for this model.' : `Cost at list price: $${c.usd.toFixed(4)}.`}`); }
   L.push('');
   return L.join('\n');
 }
@@ -447,11 +470,13 @@ async function main() {
   const scores = FIXTURES.map((f) => score(f, runs.find((r) => r.id === f.id)));
   const hashAfter = Object.fromEntries(FROZEN_V2.map((f) => [f, sha256File(f)]));
   const allReused = reusedCount === runs.length && storedGenerated;
-  fs.writeFileSync(RESULTS_PATH, JSON.stringify({ generated: startedAt, model_outputs_generated: allReused ? storedGenerated : startedAt, model: MODEL, prompt_sha: PROMPT_SHA, frozen_sha256: { start: HASH_BEFORE, end: hashAfter }, reused_model_outputs: reusedCount, runs, scores }, null, 2) + '\n');
+  if (!IS_PHASE_A && !reuse && (fs.existsSync(RESULTS_PATH) || fs.existsSync(REPORT_PATH))) { console.error('STOP: ' + path.basename(RESULTS_PATH) + ' exists; not overwriting.'); process.exit(1); }
+  fs.writeFileSync(RESULTS_PATH, JSON.stringify({ generated: startedAt, cost: costOf(), model_outputs_generated: allReused ? storedGenerated : startedAt, model: MODEL, prompt_sha: PROMPT_SHA, frozen_sha256: { start: HASH_BEFORE, end: hashAfter }, reused_model_outputs: reusedCount, runs, scores }, null, 2) + '\n');
   fs.writeFileSync(REPORT_PATH, buildReport({ st, runs, scores, startedAt, hashAfter, reuse: allReused ? { generated: storedGenerated } : null }) + '\n');
   for (const s of scores) {
     console.log(`${s.id.padEnd(4)} ${String(s.outcome).padEnd(22)} flags [${(s.flagged_lines || []).join(',')}] final ${s.final_verdict}${s.final_match ? '' : ` (exp ${s.final_expected})`}${s.extra_flags?.length ? ` EXTRA ${s.extra_flags.map((e) => e.line).join(',')}` : ''}${s.silent_corrections?.length ? ' SILENT' : ''}${s.problem_transcription?.status === 'differs' ? ` PROB: ${s.problem_transcription.note}` : ''}${s.unverifiable?.length ? ` UNV ${s.unverifiable.map((u) => `${u.line}:${u.rule}`).join(',')}` : ''}${s.harness_error ? ` ${s.harness_error}` : ''}`);
   }
+  { const c = costOf(); console.log(`cost: ${c.calls} responses, ${c.input} in / ${c.output} out tokens${c.usd === null ? '' : `, $${c.usd.toFixed(4)}`}`); }
   console.log(`model outputs reused: ${reusedCount}/${runs.length}`);
   console.log(`v2 hashes: ${FROZEN_V2.map((f) => `${f} ${hashAfter[f].slice(0, 12)}`).join(', ')}`);
 }

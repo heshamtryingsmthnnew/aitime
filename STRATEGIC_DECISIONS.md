@@ -231,6 +231,8 @@ Constraint verification for word problems. Extract numeric facts from problem st
 **Longer-term:**
 Step-level verification. Verify each solution section against the previous one rather than just final answer against original input. Requires schema extension (more granular structured output) and matching verification logic. Most useful to students — tells them which step is wrong, not just that the answer is wrong.
 
+*Update (2026-12-13):* calculus derivation steps are now checkable by math.js. See "LOCKED — Calculus derivation steps are checkable" below and CLAUDE.md §6.
+
 ### What never gets built
 
 - "AI checks AI" correctness architecture — AI reruns with corrected answer, AI validates AI output. Prohibited permanently.
@@ -329,6 +331,7 @@ If they raise per-call price, shut down the Full Results API, or enforce new res
 - Do not build it for infrastructure elegance — only build when economics or UX force it
 - Do not use SymPy as a reason to delay shipping Phases 3–5
 - Do not build step-level verification (Option B) before SymPy exists — the Wolfram cost is prohibitive
+  - *Note (2026-12-13):* this guard is about a Wolfram call per step. The calculus step checks locked on 2026-12-13 use math.js only, with no Wolfram call per step, so this guard does not block them. It still applies to any step check that would call Wolfram.
 
 ### Realistic baseline (skilled execution)
 
@@ -635,6 +638,14 @@ it. Any resulting change to the locked step-verification spec is Tier B
 and needs a founder decision on the spike's results — the spike itself
 changes nothing.
 
+**Update (2026-12-13) — answered.** Yes, under spike v2: the model
+transcribes and the checker builds every reference. Round 3 Phase B,
+blind, ran 48/48 clean. The founder approved amending the spec; see
+"LOCKED — Calculus derivation steps are checkable" below. The spike
+measured whether errors are caught and placed on the right line. Whether
+the diagnostic reads as worth paying for is still judged on the
+check-mode mockups and on early real checks.
+
 ### Prerequisites logged
 - A custom domain before any public indexable page ships. Ranking earned
   on a platform-default subdomain accrues to a domain Ergo does not own.
@@ -687,6 +698,94 @@ builds the reference (spike round 3, BRIEF_check_spike_round3.md).
 
 ---
 
+## LOCKED — Calculus derivation steps are checkable (2026-12-13)
+
+**Status:** Approved by founder after spike round 3 Phase B. Amends the
+locked step-verification spec (CLAUDE.md §6, "Calculus derivation
+steps"). Tier B.
+
+### Decision
+- Calculus derivation steps (derivatives, antiderivatives, integration by
+  parts, substitution, definite integrals, implicit differentiation) are
+  checked deterministically by math.js and earn step badges. Until now
+  every `derivation` step was "not equivalence-checkable, no badge".
+- The mechanism is spike v2 (scripts/spike/segment_v2.js and
+  claims_v2.js, at the hashes in REPORT_round3.md):
+  - **The model transcribes.** It writes each line verbatim, its claim
+    type, its own expressions, and the earlier line it continues from.
+    It transcribes the problem once.
+  - **The checker decides.** It builds every reference itself, from the
+    problem and the student's earlier lines. The model never writes what
+    a line should equal and never says whether a line is right.
+- Grading is carry-forward (locked 2026-11-30):
+  - an error is flagged where it is made, not again on the lines that
+    correctly follow from it;
+  - independent errors are each flagged;
+  - the final answer is a separate verdict against the original problem:
+    correct / incorrect / couldn't verify.
+- Never a false mismatch: a line whose reference can't be built, or
+  whose sampling is inconclusive, is `unverifiable`, never `mismatch`.
+- The check result shows the problem as transcribed. It is the one place
+  the model writes the truth, and the final verdict depends on it.
+
+### Scope: calculus first
+For launch, the scope is the problem kinds round 3 tested:
+- single-variable derivatives of any order, including logarithmic and
+  implicit differentiation;
+- antiderivatives, including by parts and by substitution;
+- definite integrals.
+
+It applies to a student's submitted working in the check flow. These
+stay as they are until separate evidence and a founder decision:
+- other subjects and other derivation kinds;
+- physics;
+- the solve path's own sections.
+
+### Evidence, and its limits
+Round 3 Phase B ran blind on claude-sonnet-5-5, in one execution
+(scripts/spike/REPORT_round3.md). It scored 48/48 runs (16 problems × 3
+phrasings):
+- 24/24 injected errors caught and flagged on the right line;
+- 0 false flags in 24 control runs;
+- 24/24 final-answer verdicts right;
+- 0 problem-transcription errors.
+
+The evidence is narrow:
+- the 16 problems are textbook calculus written by one author;
+- the errors were injected, not real student mistakes;
+- v2 was tuned on rounds 1–2.
+
+This proves the mechanism, not accuracy on real student work.
+
+### Watch
+Early real student checks are reviewed by hand. They come from the
+spring calculus cohort, and graded homework is available from January.
+Each review covers the transcribed problem, the basis pointers, every
+flag and the final verdict. Any of these reopens this decision before
+wider rollout:
+- a correct line flagged `mismatch`;
+- a flag on the wrong line;
+- a mis-transcribed problem that changes a verdict.
+
+Changing the transcription model or prompt re-runs the development and
+blind spike sets before it ships.
+
+### Known limitation (not fixed)
+A line that combines separately differentiated sub-terms is checked
+against the true derivative, so a consequence of a sub-term error can be
+flagged twice.
+
+### Why
+Rounds 1–2 never caught math.js in an error. Every failure came from the
+model choosing what a line was compared with. With that choice removed,
+the blind round ran clean. Calculus differentiation and integration steps
+are where students go wrong, so a check that cannot badge them cannot
+deliver "the exact step where it broke". This sits inside the
+verification-engine freeze's exception: it is what the check flow
+strictly requires, not engine breadth.
+
+---
+
 ## REVISION LOG
 
 - **Initial draft** — Logged after conversation about moving from "validated solver" to potential "workflow environment." Decided to defer all expansion decisions until post-Phase 5 conversion data exists.
@@ -694,3 +793,4 @@ builds the reference (spike round 3, BRIEF_check_spike_round3.md).
 - **2026-09-01** — Logged the verdict-informed re-solve-on-discrepancy question (post-term, do not act; 30-day discrepancy-rate trigger). No code changed — this is a log-only entry per the file's own "do not act on these" rule.
 - **Direction reset (2026-11-29)** — Income as top-priority design criterion; spring calculus cohort as test bed; build order locked (spike → check mode + permalinks → collections → export); nothing cut; interactive mode held; curated SEO library and its two rule amendments logged as proposed, not locked.
 - **Check grading model (2026-11-30)** — Carry-forward grading locked: errors flagged where made, consequences not re-flagged, final answer verdict separate.
+- **Calculus derivation steps (2026-12-13)** — After spike round 3 Phase B (48/48, blind), the founder approved amending the locked step-verification spec. Calculus derivation steps are now checked by math.js under spike v2 (the model transcribes, the checker decides), scoped calculus-first, with narrow evidence and a hand review of early real checks. Annotated the validation architecture map, the SymPy "Option B" guard and the direction-reset spike question to match.

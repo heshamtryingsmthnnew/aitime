@@ -249,7 +249,9 @@ STRATEGIC_DECISIONS.md.
   step-verification architecture (step_kind classification + deterministic
   equivalence) to user-submitted work — that application is the top
   priority, not an exception. The frozen thing is engine breadth; the
-  prioritized thing is engine aim.
+  prioritized thing is engine aim. Checking calculus derivation steps
+  (§6 amendment, 2026-12-13) falls inside this exception: the check flow
+  requires it.
 - **The one-sentence definition is open** — see STRATEGIC_DECISIONS.md,
   "The sentence."
 
@@ -267,9 +269,11 @@ Stored in artifact, used for deterministic validation retry if raw input fails p
 ### Tier 3 — CAS / Advanced Verification (User-Invoked, Paid)
 Triggered by "Advanced verification" button. Gated behind Pro tier.
 
-### Step-Level Verification (locked)
+### Step-Level Verification (locked; amended 2026-12-13 for calculus derivation steps)
 
-Pre-Deployment Phase 5b feature. Architecture is final.
+Pre-Deployment Phase 5b feature. Architecture is final, with one
+amendment: calculus derivation steps are checkable (see "Calculus
+derivation steps" below).
 
 **What it does:** Each solution section is classified by step kind.
 Only deterministically-checkable steps are verified. All others are
@@ -286,33 +290,124 @@ No new LaTeX fields. Zero additional equation output. Negligible token cost.
   mismatch | unverifiable. Never false-positive — inconclusive
   sampling falls through to unverifiable, never mismatch.
 - `evaluation` — numeric equality check on both sides if evaluable.
-- `derivation`, `application`, `conceptual` — not equivalence-checkable.
+- `derivation` — calculus derivation steps in launch scope are checked
+  by math.js under the rules in "Calculus derivation steps" below, and
+  earn badges. Every other derivation step is not checked: no badge,
+  labeled honestly, never faked as verified.
+- `application`, `conceptual` — not equivalence-checkable.
   No badge. Labeled honestly in UI. Never faked as verified.
 
+**Calculus derivation steps (amendment, 2026-12-13):**
+Approved by the founder after spike round 3 Phase B
+(scripts/spike/REPORT_round3.md). The mechanism is spike v2
+(scripts/spike/segment_v2.js and claims_v2.js, at the sha256 hashes
+recorded in that report).
+1. **The model transcribes; it never judges.** For each line of working,
+   the model writes the line verbatim, its claim type, the expressions
+   the line itself contains (math.js syntax), and `basis`: the earlier
+   line it continues from (0 = the problem). It transcribes the problem
+   once. It never writes what a line should equal, never chooses what a
+   line is compared with, never fixes or evaluates anything, and never
+   says whether a line is right.
+2. **The checker decides.** math.js builds every reference itself, from
+   the transcribed problem and the student's own earlier lines:
+   - a derivative line is compared with the derivative of its basis line;
+   - an antiderivative is differentiated and compared with the integrand
+     it answers to;
+   - integration-by-parts and substitution setups are checked against
+     their own definitions (du = u′, v′ = dv);
+   - definite integrals and evaluated bounds are compared numerically;
+   - an implicit-differentiation equation is compared by the dy/dx it
+     implies.
+   math.js is the sole correctness authority for these steps.
+3. **Carry-forward grading** (locked 2026-11-30). Each line is checked
+   against the student's own previous work, not against the true answer.
+   An error is flagged on the line where it is made. Lines that correctly
+   follow from it are not flagged again. Independent errors are each
+   flagged where they occur. The final answer is checked against the
+   original problem and reported as its own verdict: correct / incorrect
+   / couldn't verify. Step flags and the final-answer verdict never
+   override each other: a right final answer with a wrong step shows
+   both.
+4. **Never a false mismatch.** `mismatch` needs ≥ 4 valid sample points
+   with ≥ 2 disagreeing (a single numeric value gets one comparison).
+   A line is `unverifiable` with a recorded reason, never `mismatch`, if
+   any of these hold (claims_v2.js safety rules S1–S4, and parse
+   failures):
+   - its reference can't be built: basis missing or not earlier, the
+     derivative orders don't chain, or a setup is not found;
+   - it uses a variable outside scope;
+   - its implicit equation is not linear in y′;
+   - it does not parse.
+5. **The transcribed problem is shown.** It is the one place the model
+   writes the truth, and the final-answer verdict depends on it, so the
+   check result displays the problem as transcribed.
+6. **Launch scope is calculus first.** It covers the problem kinds round 3
+   tested:
+   - single-variable derivatives of any order, including logarithmic and
+     implicit differentiation;
+   - antiderivatives, including by parts and by substitution;
+   - definite integrals.
+   It applies to a student's submitted working in the check flow. Other
+   subjects, other derivation kinds, physics, and the solve path's own
+   sections stay as specified above until separate evidence and a
+   founder decision.
+7. **The evidence is narrow.** Round 3 Phase B ran 48/48 clean (16
+   problems × 3 phrasings) on claude-sonnet-5-5, in one execution:
+   - 24/24 injected errors caught and flagged on the right line;
+   - 0 false flags in 24 control runs;
+   - 24/24 final-answer verdicts right.
+   But the 16 problems were textbook calculus written by one author, the
+   errors were injected rather than real student mistakes, and v2 was
+   tuned on rounds 1–2. This proves the mechanism, not accuracy on real
+   student work.
+8. **Watch early real checks closely.** Early real student checks
+   (spring calculus cohort; graded homework from January) are reviewed
+   by hand: the transcribed problem, the basis pointers, every flag and
+   the final verdict. Any of these reopens this amendment (Tier B)
+   before wider rollout:
+   - a correct line flagged `mismatch`;
+   - a flag on the wrong line;
+   - a mis-transcribed problem that changes a verdict.
+   Changing the transcription model or prompt re-runs the development
+   and blind spike sets before it ships.
+9. **Known limitation (not fixed).** A line that combines separately
+   differentiated sub-terms is checked against the true derivative, so a
+   consequence of a sub-term error can be flagged twice.
+
 **Free vs Pro gating:**
-- Free: step badges visible on transformation/evaluation sections
+- Free: step badges visible on transformation/evaluation sections and
+  on checked calculus derivation steps
   (verified / mismatch / unverifiable / method-applied labels)
 - Pro: step diagnostic on mismatch — which step failed, evaluated
   forms on both sides. Diagnostic is informational only. Never
   overrides the final answer badge.
+  (The Free/Pro boundary for the check flow itself is still open in the
+  check-mode decision sheet.)
 
-**Hard rule:** The model classifies step_kind only. It never assesses,
-confirms, or checks correctness of any step. Classification is a
-labeling task. Deterministic math.js is the sole correctness authority
-for transformation steps. Fully consistent with the no-AI-checks-AI rule.
+**Hard rule:** The model classifies and transcribes only: step_kind and,
+for calculus derivation steps, the line's claim type, its own
+expressions and its basis pointer. It never assesses, confirms, or checks
+correctness of any step, and never writes or chooses the reference a step
+is compared with. Classification and transcription are labeling tasks.
+Deterministic math.js is the sole correctness authority for
+transformation, evaluation and checked calculus derivation steps. Fully
+consistent with the no-AI-checks-AI rule.
 
 **Bridge to future proprietary CAS:**
-The step_kind taxonomy is permanent infrastructure. When a proprietary
-CAS ships (logged in STRATEGIC_DECISIONS.md), derivation and application
-steps gain verification coverage without any refactor. The UI and
-architecture are unchanged — more step kinds earn badges over time.
+The step_kind taxonomy is permanent infrastructure. Calculus derivation
+steps are now checked by math.js (amendment above). When a proprietary
+CAS ships (logged in STRATEGIC_DECISIONS.md), the derivation steps math.js
+cannot check, and application steps, gain verification coverage without
+any refactor. The UI and architecture are unchanged — more step kinds
+earn badges over time.
 
 **Strategic note (checking repositioning):** the diagnostic must work on
 **user-submitted work** — not just model output — and its quality on real
-wrong answers is the make-or-break product priority. The architecture here
-(step_kind labeling by the model, deterministic equivalence as sole
-correctness authority) is unchanged; extension to user-submitted input is
-specced in the forthcoming check-mode decision sheet, not here.
+wrong answers is the make-or-break product priority. The calculus
+amendment above sets how steps of user-submitted work are checked. The
+check-mode surface, input scope, verdict wording and Free/Pro boundary
+are still open in the check-mode decision sheet.
 
 ### Hard Rule — "No AI Checks AI" Scope
 
@@ -436,9 +531,10 @@ Free tier is the discovery and conversion engine.
 9. Implementation Phases
 
 Current priorities (direction reset 2026-11-29, see STRATEGIC_DECISIONS.md):
-1. Check feasibility spike, run on calculus. Gates everything below. Must
-   answer whether calculus derivation steps can be checked
-   deterministically with math.js.
+1. ✅ Check feasibility spike, run on calculus. Round 3 Phase B passed
+   (2026-12-12): calculus derivation steps can be checked
+   deterministically with math.js. Step-verification spec amended
+   2026-12-13 (§6, "Calculus derivation steps").
 2. Check mode (mockup-first, check-mode decision sheet) built together
    with share permalinks + server-rendered public pages (§14). Custom
    domain is a prerequisite for any indexable page.
@@ -1605,6 +1701,10 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
     transformation → numeric equivalence check on consecutive
     summary_latex values via existing math.js sampling.
     evaluation → numeric equality check.
+    derivation (calculus, launch scope) → checked under §6
+    "Calculus derivation steps" (amended 2026-12-13): model transcribes
+    each line and its basis, math.js builds the reference, carry-forward
+    grading, final answer as a separate verdict.
     All other kinds → not checked, no badge.
   - step_verification array added to artifact output:
     [{ section_index, step_kind, status: 'verified' | 'mismatch' |
@@ -3378,10 +3478,18 @@ Sonnet 5.5 Migration + Truncation Guard (v5.2.1-sonnet55, new)
 - Skip the editable review step in the batch modal
 - Allow batches to exceed server-side caps (15 free / 50 Pro)
 - Process batch problems via a different code path than /solve
-- Add step verification badges to derivation, application, or
-  conceptual steps — these are not equivalence-checkable
+- Add step verification badges to application or conceptual steps, or
+  to derivation steps outside the §6 calculus amendment (2026-12-13) —
+  only calculus derivation lines checked by math.js under those rules
+  earn a badge
 - Use AI to assess, confirm, or check whether any solution step
-  is correct (model classifies step_kind only — labeling, not judging)
+  is correct (model classifies step_kind and transcribes lines only —
+  labeling, not judging)
+- Let the model write what a step should equal, or choose what a step is
+  compared with — it transcribes the line and points to its basis line;
+  the checker builds every reference
+- Mark a step `mismatch` when its reference can't be built or sampling is
+  inconclusive — that is `unverifiable`, never `mismatch`
 - Surface user identity, email, or session data on public solve pages
 - Serve another user's raw session artifact directly as a public page
   (always re-render from artifact record, anonymized)
@@ -3641,6 +3749,14 @@ Sonnet 5.5 Migration + Truncation Guard (v5.2.1-sonnet55, new)
     solve, not only /health. Corollary: a model reply that stopped at
     max_tokens is never parsed or badged; it becomes an error (solve) or
     "unavailable" (audit), never a fragment under a verification badge.
+26. In step checking, the model never chooses the reference. Rounds 1–2
+    of the check spike never caught math.js in an error. Every failure
+    (round 2's H5 false positive and H10 wrong-reference flag) came from
+    the model deciding what a line should be compared with. Spike v2
+    split the job: the model transcribes the line and points to the line
+    it continues from, and the checker builds the reference. Round 3
+    Phase B then ran clean, 48/48. Any extension of step checking (new
+    derivation kinds, new subjects, the solve path) keeps this split.
 
 ---
 ## 12. Library & History (Locked)
@@ -4118,15 +4234,28 @@ Prints recent events with aggregations by kind and severity.
   construction per the byte-identical diff noted during implementation —
   not separately re-verified against a real signed-in production session
   (no magic-link browser flow available in this environment).
-- [OPEN — awaiting founder decision] Check spike. Round 1 (2026-11-29):
-  30/30 on author-written fixtures; mechanism validated. Round 2 (blind,
-  frozen): one control false positive (H5) and one wrong-reference flag
-  (H10); both traced to the model choosing references
-  (scripts/spike/REPORT_holdout.md). Round 3: v2 with carry-forward
-  grading (locked 2026-11-30) and checker-built references; Phase A
-  regression in scripts/spike/REPORT_v2_regression.md, Phase B blind
-  results pending. Amending the locked step-verification spec is a Tier B
-  founder decision on these results.
+- [CLOSED — 2026-12-13] Check spike.
+  - Round 1 (2026-11-29): 30/30 on author-written fixtures; mechanism
+    validated.
+  - Round 2 (blind, frozen): one control false positive (H5) and one
+    wrong-reference flag (H10), both traced to the model choosing
+    references (scripts/spike/REPORT_holdout.md).
+  - Round 3: v2 with carry-forward grading (locked 2026-11-30) and
+    checker-built references.
+    - Phase A regression: scripts/spike/REPORT_v2_regression.md.
+    - Sonnet 5.5 re-freeze: scripts/spike/REPORT_v2_refreeze.md.
+    - Phase B blind, 2026-12-12: 48/48 runs; 24/24 errors caught and
+      localized; 0 false flags; 24/24 final verdicts right
+      (scripts/spike/REPORT_round3.md).
+  - Founder approved amending the locked step-verification spec. The
+    amendment is §6 "Calculus derivation steps" and STRATEGIC_DECISIONS
+    "LOCKED — Calculus derivation steps are checkable".
+- [OPEN — watch] Early real student checks under the §6 calculus
+  amendment. Review them by hand: the transcribed problem, the basis
+  pointers, every flag and the final verdict. A correct line flagged
+  mismatch, a flag on the wrong line, or a mis-transcribed problem that
+  changes a verdict reopens the amendment (Tier B). The round 3 evidence
+  is narrow: 16 textbook problems from one author, with injected errors.
 - [OPEN — prerequisite] Custom domain. Required before any public
   indexable page ships; both services are still on platform-default
   domains.
