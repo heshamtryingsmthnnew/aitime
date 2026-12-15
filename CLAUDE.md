@@ -513,7 +513,7 @@ Pro is not limit removal only. The following are Pro-exclusive:
 - Collections (create, organize, auto-organize)
 - Export: PDF, LaTeX, Anki — single solve and collections
 - Batch solve (up to 50 problems per batch). Free tier: single-solve only,
-  batch UI absent entirely. Reasoning: batch verification depends on CAS to
+  the sidebar entry opens an upgrade prompt. Reasoning: batch verification depends on CAS to
   produce a workflow product; without CAS, batch produces mostly unverifiable
   badges on the problem types the audience actually solves — a worse
   experience than single-solve. See STRATEGIC_DECISIONS.md for full reasoning.
@@ -549,9 +549,8 @@ Current priorities (direction reset 2026-11-29, see STRATEGIC_DECISIONS.md):
    (2026-12-12): calculus derivation steps can be checked
    deterministically with math.js. Step-verification spec amended
    2026-12-13 (§6, "Calculus derivation steps").
-2. Check mode with share links (§14, "Check share permalinks"): built,
-   v5.3.0-check, see its entry below for what is still owed before and
-   after deploy. Indexable public solve pages are not part of it, and a
+2. Check mode with share links (§14, "Check share permalinks"): live
+   2026-12-15 (v5.3.0-check). Indexable public solve pages are not part of it, and a
    custom domain is still a prerequisite for them.
 3. Collections — after check mode, target before spring midterms.
    Mockup-first, per DECISION_SHEET_grouping_model.md.
@@ -2325,10 +2324,10 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
     the live site successfully.
   - BUILD_VERSION bumped v5.2.0-landing -> v5.2.1-sonnet55.
 
-🟡 Check Mode (BRIEF_check_mode.md, v5.3.0-check) — BUILT, NOT YET LIVE
-  - Migration 009 applied and verified 2026-12-15 (see Open Items).
-  - Not done until: /health shows v5.3.0-check, one real production check and its share link
-    work, and a check.completed event is seen in Supabase.
+✅ Check Mode (BRIEF_check_mode.md, v5.3.0-check) — LIVE 2026-12-15
+  - Migration 009 applied and verified (see Open Items). /health showed
+    v5.3.0-check; the founder ran a real production check, its share link and
+    the events query, and reported that all of it worked.
   - A student enters a problem and their working. The model transcribes it,
     math.js judges every line and, separately, the final answer (§6, "Calculus
     derivation steps"). Calculus derivatives and integrals only.
@@ -2348,6 +2347,11 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
   - Dev-set regression and cost: scripts/verify/REPORT_check_port.md.
   - Not built: photo upload, math keyboard on the check input, "The verified
     answer" block on shared pages, batch checks.
+
+✅ Batch entry for everyone (v5.3.1-batch-entry)
+  - The "Batch solve" sidebar entry shows to every user. Without Pro it opens
+    frontend/src/app/BatchUpsell.tsx; signed-out visitors are sent to sign in
+    first. The batch window and the requirePro gate are unchanged.
 
 🔲 Phase 6 — remaining deployment/monetization items (not in Phase 6b's scope)
   - Production Supabase Auth redirect URL — still proposed, not applied
@@ -3602,10 +3606,9 @@ Check Mode (v5.3.0-check, new)
   resolved (promoted/deleted/kept-with-justification) and tracked in LOGGING_OBSERVATIONS.md
 - Create a separate Supabase project for events — same project as solves
 - Make events table user-readable via RLS — service_role only, internal observability
-- Expose batch UI to free users in any form — batch is Pro-only with absent
-  UI, same treatment as Export and Collections. Batch entry in the input bar,
-  sidebar indicator, batch modal, and batch result view all gated on
-  BATCH_UI_ENABLED (Phase 6 replaces this with isPro check)
+- Let anyone without Pro reach the batch window, progress indicator or result
+  view. The "Batch solve" sidebar entry shows to everyone (founder,
+  2026-12-15); without Pro it opens an upgrade prompt (BatchUpsell.tsx)
 - Build batch endpoints that respond with anything other than 403 to
   ungated requests — the frontend gate is convenience, the 403 is security
 - Reintroduce FREE_BATCH_CAP in any form — batch is Pro-only, no "free batch"
@@ -3868,9 +3871,9 @@ Batch solves are individually-logged solves. There is no separate batch
 entity. The result view is rendered from the constituent solves at view time.
 
 Hard rules for batch UX:
-- Batch is Pro-only. Free tier: batch UI is absent entirely (not disabled,
-  not hidden via CSS, not rendered). Backend /batch/* endpoints return 403
-  for ungated requests.
+- Batch is Pro-only. The sidebar entry shows to everyone; without Pro it
+  opens an upgrade prompt and nothing else of batch is rendered (founder,
+  2026-12-15). Backend /batch/* endpoints return 403 for ungated requests.
 - Final answers NEVER appear in the summary view
 - Discrepancies are surfaced with focused navigation (open the result view
   on the discrepant problem)
@@ -4303,9 +4306,9 @@ Prints recent events with aggregations by kind and severity.
   test session it made couldn't be deleted: service_role has no DELETE on
   sessions. No backend code deletes sessions, so nothing depends on it yet;
   session deletion will need a GRANT (Principle 18).
-- [OPEN — after deploying v5.3.0-check] /health reports it; the founder runs one
-  real check in production and opens its share link signed out; a
-  check.completed event is visible in Supabase.
+- [CLOSED — 2026-12-15] v5.3.0-check post-deploy checks: /health confirmed; the
+  founder reported the production check, the signed-out share link and the
+  events query all worked.
 - [OPEN — landing Pro card] "Step diagnostics on every solve" and "Full solve
   history" were removed on the founder's word (2026-12-15): the solve path has no
   step checking yet, and free accounts get the same history. §8 still lists
@@ -4382,8 +4385,15 @@ Prints recent events with aggregations by kind and severity.
   stand unchanged until the founder locks the amendments.
 - [OPEN — proposed] One-time exam-period pass alongside the $12 monthly
   plan.
-- [OPEN] Production events not yet verified landing in Supabase. The
-  30-day conversion-data clock starts only when this is verified.
+- [CLOSED — 2026-12-15] Production events land in Supabase: the founder ran the
+  check.* events query after a live check and reported it worked. The 30-day
+  conversion-data clock starts here.
+- [OPEN — design, founder request 2026-12-15] Check input redesign and photo
+  input. The student submits a photo of their working. The problem is read from
+  the photo where it is written there, inferred from the working where it isn't
+  (shown with a confirm or edit control), and asked for when neither works. The
+  input also has to read as part of the workspace, not a box in the middle of
+  the screen. Decisions and mockup come before code.
 
 ---
 ## Autonomy, Decision & Brief-Authoring Convention

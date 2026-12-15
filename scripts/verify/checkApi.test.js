@@ -153,7 +153,7 @@ const LOCKED = { // BRIEF_check_mode.md §7, typed out here on purpose
   assert(card.expectation && card.evidence && card.evidence.disagree > 0, 'the full diagnostic is returned, not held back for Pro');
   const row = db.checks[0];
   assert(row && row.anon_session_id === 'anon_aaa' && row.user_id === null && row.working_text === W1.working, 'stored, owned by the anonymous session');
-  assert(row.transcription.steps.length && row.checker.output.steps.length && row.prompt_sha256.length === 64 && Object.keys(row.port_hashes).length === 3 && row.model === 'claude-sonnet-5-5' && row.build_version === 'v5.3.0-check', 'the row has the transcription, checker output, hashes, model and build version');
+  assert(row.transcription.steps.length && row.checker.output.steps.length && row.prompt_sha256.length === 64 && Object.keys(row.port_hashes).length === 3 && row.model === 'claude-sonnet-5-5' && /^v\d+\.\d+\.\d+-/.test(row.build_version), 'the row has the transcription, checker output, hashes, model and build version');
   assert(db.sessions.length === 1 && db.sessions[0].kind === 'check' && first.json.cluster_session_id === db.sessions[0].id, 'attached to a session of kind check');
   assert(/^Calculus, /.test(first.json.session.name) && first.json.session.is_new === true, `the session is named (${first.json.session.name})`);
   assert(used('check_anon') === 1 && used('check_taste') === 0, 'charged to the signed-out allowance only');

@@ -148,6 +148,16 @@ const made = (problem, steps, final) => checkOf(`${problem.kind} ${problem.expr}
   const proCard = /<PricingCard\s+name="Pro"[\s\S]*?\/>/.exec(page)?.[0] || '';
   assert(proCard.includes("'Everything in Free'") && !/step diagnostics|history/i.test(proCard), 'the Pro card lists only what is live and Pro-only (founder, 2026-12-15)');
 
+  console.log('\nBatch solve without Pro');
+  const BatchUpsell = require(path.join(APP, 'BatchUpsell.tsx')).default;
+  const upsell = renderToStaticMarkup(createElement(BatchUpsell, { loading: false, onUpgrade() {}, onClose() {} }));
+  assert(upsell.includes('Batch solve is part of Pro') && upsell.includes('Upgrade to Pro — $12/month'), 'the prompt says it is part of Pro and offers the upgrade');
+  const entry = page.slice(0, page.indexOf('aria-label="Batch solve"')).split('\n').slice(-6).join('\n');
+  assert(page.includes('aria-label="Batch solve"') && !entry.includes('showBatchUI &&'), 'the sidebar entry is not behind the Pro check');
+  assert(/billingStatus && !showBatchUI && batchStage === 'input' && \(\s*<BatchUpsell/.test(page) && /showBatchUI && \(batchStage === 'input' \|\| batchStage === 'review'\)/.test(page), 'the prompt opens without Pro, the batch window only with it');
+  const server = read(BACKEND, 'index.js');
+  assert(/post\('\/batch\/extract', requirePro,/.test(server) && /post\('\/batch\/solve', requirePro,/.test(server), 'the server still refuses batch without Pro');
+
   console.log('\nError shapes match the spike');
   const claims = dev.flatMap((d) => [...d.record.checker.output.steps, d.record.checker.output.final]).filter((s) => s.verdict === 'mismatch' && s.shape_claim).map((s) => s.shape_claim);
   for (const [from, to] of [['x^2', '-x^2'], ['x', '2*x'], ['x', 'x/2'], ['x', '3*x'], ['x^2', 'x^2 + 4'], ['sin(x)', 'cos(x)'], ['x*y', '-x*y'], ['2', '3'], ['x', 'x +* 2']]) claims.push({ type: 'equivalence', from, to, vars: [] });

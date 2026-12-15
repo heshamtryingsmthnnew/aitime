@@ -13,6 +13,7 @@ import {
   activeSessionOfKind, sessionKind,
   type SessionMeta, type SolveMeta, type CheckMeta,
 } from './state/sessionReducer';
+import BatchUpsell from './BatchUpsell';
 import CheckSurface from './check/CheckSurface';
 import { useCheckMode } from './check/useCheckMode';
 import { checkDot } from './check/model';
@@ -915,8 +916,8 @@ export default function Home() {
     if (inCheck && window.innerWidth < 640) dispatch({ type: 'SET_SIDEBAR_COLLAPSED', value: true });
   }, [inCheck]);
   // Server-driven Pro check (Phase 6b) — replaces the old build-time
-  // NEXT_PUBLIC_SHOW_BATCH_UI env flag. Absent (not hidden) for non-Pro;
-  // defaults to hidden while billingStatus is still loading.
+  // NEXT_PUBLIC_SHOW_BATCH_UI env flag. The sidebar entry shows to everyone;
+  // without Pro it opens BatchUpsell instead of the batch window.
   const showBatchUI = billingStatus?.isPro === true;
 
   // Clears the workspace (artifact, composer, panels, wedge state) without touching
@@ -1446,6 +1447,7 @@ export default function Home() {
   }
 
   const openBatchModal = () => {
+    if (!billingStatus) void supabase.auth.getSession().then(({ data }) => fetchBillingStatus(data.session?.access_token));
     setBatchStage('input');
     setBatchText('');
     setBatchFile(null);
@@ -2315,20 +2317,19 @@ export default function Home() {
             {sidebarOpen && <span>Check</span>}
           </button>
 
-          {showBatchUI && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); openBatchModal(); }}
-              className={`flex w-full items-center rounded-md py-2 text-[14px] text-zinc-300 transition-colors hover:bg-white/[0.03] hover:text-zinc-100 ${sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0'}`}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                <polyline points="2 17 12 22 22 17" />
-                <polyline points="2 12 12 17 22 12" />
-              </svg>
-              {sidebarOpen && <span>Batch solve</span>}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); openBatchModal(); }}
+            aria-label="Batch solve"
+            className={`flex w-full items-center rounded-md py-2 text-[14px] text-zinc-300 transition-colors hover:bg-white/[0.03] hover:text-zinc-100 ${sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0'}`}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
+            {sidebarOpen && <span>Batch solve</span>}
+          </button>
         </div>
 
         {/* Divider (flex-shrink-0) */}
@@ -3653,6 +3654,14 @@ export default function Home() {
 
       {/* Sign-in modal */}
       {renderAuthModal()}
+
+      {billingStatus && !showBatchUI && batchStage === 'input' && (
+        <BatchUpsell
+          loading={upgradeLoading}
+          onUpgrade={() => { if (!user) closeBatchModal(); handleUpgradeClick(); }}
+          onClose={closeBatchModal}
+        />
+      )}
 
       {/* Batch modal — Stages: input, review — Pro-only */}
       <AnimatePresence>

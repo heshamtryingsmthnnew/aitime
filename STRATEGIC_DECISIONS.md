@@ -114,6 +114,10 @@ optimistic insert.
 strongly contradicts it (specifically: high free-tier engagement with batch
 that converts to Pro).
 
+**Update (founder, 2026-12-15):** Batch stays Pro-only, but its sidebar entry now shows to
+everyone. Without Pro it opens an upgrade prompt. Nothing else of batch is shown, and the server
+still answers 403. This replaces "UI absent on the free tier" below for the sidebar entry only.
+
 ### Decision
 
 Batch solve is a Pro-only feature with UI absent on the free tier. Free
