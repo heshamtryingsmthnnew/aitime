@@ -53,8 +53,9 @@ function logEvent({ kind, severity, correlationId, userId, sessionId, buildVersi
     message: message || null,
   };
 
-  // Fire-and-forget Supabase write
-  supabase.from('events').insert(row).then(({ error }) => {
+  // Fire-and-forget Supabase write. The promise never rejects; callers normally
+  // ignore it. Check mode waits on it to know an allowance was recorded.
+  return supabase.from('events').insert(row).then(({ error }) => {
     if (error) {
       writeFallback(row, error.message);
     }

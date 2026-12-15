@@ -50,6 +50,12 @@ const EVENT_KINDS = Object.freeze({
   'billing.feature_taste_used': 'Free-tier user consumed a monthly taste slot for a metered feature (payload.feature_key identifies which — see billing.js FEATURE_LIMITS)',
   'billing.quota_daily_reached': 'Free-tier user hit the 15-solves/day server-side quota',
   'billing.quota_monthly_reached': 'Free-tier user hit the 120-solves/month server-side quota',
+
+  // Check mode (counts, verdicts and timings only; never problem or working text)
+  'check.completed':            'A check ran and produced verdicts (POST /check)',
+  'check.failed':               'A check produced no verdicts: cut-off or unreadable transcription, model error, checker timeout, or a problem kind it does not cover (payload.reason)',
+  'check.share_created':        'Owner shared a check (POST /checks/:id/share)',
+  'check.share_revoked':        'Owner stopped sharing a check (DELETE /checks/:id/share); its link answers 410',
 });
 
 // Kinds a client is allowed to submit via POST /events. Every other kind is

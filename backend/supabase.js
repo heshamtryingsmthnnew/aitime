@@ -15,6 +15,11 @@ const KIND_LABELS = {
   calculus:       'Calculus',
   differentiation:'Calculus',
   integration:    'Calculus',
+  // check mode problem kinds
+  derivative:          'Calculus',
+  antiderivative:      'Calculus',
+  definite_integral:   'Calculus',
+  implicit_derivative: 'Calculus',
   physics:        'Physics',
   unknown:        'Mixed',
 };
@@ -141,7 +146,8 @@ async function insertSolve({ userId, anonSessionId, rawInput, mode, artifact, ac
   };
 }
 
-async function recomputeSessionName(sessionId, viaActivation = false) {
+// table: where the session's problem kinds live ('solves' or 'checks').
+async function recomputeSessionName(sessionId, viaActivation = false, table = 'solves') {
   // Read session source and created_at
   const { data: session, error: sessErr } = await supabase
     .from('sessions')
@@ -170,7 +176,7 @@ async function recomputeSessionName(sessionId, viaActivation = false) {
 
   // Dominant kind: group by problem_kind, order by count desc, then most recent
   const { data: kinds } = await supabase
-    .from('solves')
+    .from(table)
     .select('problem_kind')
     .eq('cluster_session_id', sessionId)
     .not('problem_kind', 'is', null);

@@ -10,6 +10,8 @@ export type SessionMeta = {
   last_solve_at: string;
   last_accessed_at: string;
   solve_count: number;
+  kind?: 'solve' | 'check'; // absent = solve
+  check_count?: number;
 };
 
 // Sidebar "Recent" section size — the rest fall into "Earlier".
@@ -25,7 +27,18 @@ export type SolveMeta = {
   mode: string;
 };
 
+// One row inside a check session. The result itself is fetched when opened.
+export type CheckMeta = {
+  id: string;
+  cluster_session_id: string;
+  problem_text: string;
+  final_verdict: 'correct' | 'incorrect' | 'couldnt_verify' | null;
+  first_break_line: number | null;
+  created_at: string;
+};
+
 export type PendingSolve = {
+  kind?: 'solve' | 'check'; // absent = solve
   nonce: string;
   rawInputPreview: string;
   optimisticSessionId: string | null;
@@ -35,6 +48,7 @@ export type PendingSolve = {
 export type State = {
   sessionsById: Record<string, SessionMeta>;
   solvesById: Record<string, SolveMeta>;
+  checksById: Record<string, CheckMeta>;
   loadStatus: 'idle' | 'loading' | 'loaded' | 'error';
 
   pendingSolves: Record<string, PendingSolve>;
@@ -42,6 +56,7 @@ export type State = {
   activeSessionId: string | null;    // where new solves attach (server-authoritative)
   displayedSessionId: string | null; // what the workspace is currently rendering
   displayedSolveId: string | null;
+  displayedCheckId: string | null;
 
   expandedSessions: Record<string, boolean>; // explicit overrides only
 
@@ -56,7 +71,7 @@ export type State = {
 
 export type Action =
   | { type: 'SESSIONS_FETCH_START' }
-  | { type: 'SESSIONS_FETCH_SUCCESS'; sessions: SessionMeta[]; solves: SolveMeta[] }
+  | { type: 'SESSIONS_FETCH_SUCCESS'; sessions: SessionMeta[]; solves: SolveMeta[]; checks?: CheckMeta[] }
   | { type: 'SESSIONS_FETCH_ERROR' }
   | { type: 'SOLVE_INITIATED'; nonce: string; rawInputPreview: string }
   | {
@@ -66,6 +81,16 @@ export type Action =
       session: { id: string; name: string | null; created_at: string; is_new: boolean };
     }
   | { type: 'SOLVE_FAILED'; nonce: string }
+  | { type: 'CHECK_INITIATED'; nonce: string; problemPreview: string }
+  | {
+      type: 'CHECK_RECONCILED';
+      nonce: string;
+      check: CheckMeta;
+      session: { id: string; name: string | null; created_at: string; is_new: boolean };
+      display: boolean; // false when the student moved on while it ran
+    }
+  | { type: 'CHECK_FAILED'; nonce: string }
+  | { type: 'DISPLAY_CHECK'; checkId: string }
   | { type: 'DISPLAY_SOLVE'; solveId: string }
   | { type: 'TAB_NAV_SOLVE'; direction: 'prev' | 'next' }
   | { type: 'CLEAR_TAB_MICROCOPY' }
@@ -87,11 +112,13 @@ export type Action =
 export const initialState: State = {
   sessionsById: {},
   solvesById: {},
+  checksById: {},
   loadStatus: 'idle',
   pendingSolves: {},
   activeSessionId: null,
   displayedSessionId: null,
   displayedSolveId: null,
+  displayedCheckId: null,
   expandedSessions: {},
   pendingNewSession: false,
   sidebarCollapsed: false,
@@ -109,7 +136,9 @@ export function sessionReducer(state: State, action: Action): State {
       const solvesById: Record<string, SolveMeta> = {};
       for (const s of action.sessions) sessionsById[s.id] = s;
       for (const s of action.solves) solvesById[s.id] = s;
-      return { ...state, sessionsById, solvesById, loadStatus: 'loaded' };
+      const checksById: Record<string, CheckMeta> = {};
+      for (const c of action.checks || []) checksById[c.id] = c;
+      return { ...state, sessionsById, solvesById, checksById, loadStatus: 'loaded' };
     }
 
     case 'SESSIONS_FETCH_ERROR':
@@ -123,7 +152,7 @@ export function sessionReducer(state: State, action: Action): State {
           [action.nonce]: {
             nonce: action.nonce,
             rawInputPreview: action.rawInputPreview,
-            optimisticSessionId: state.activeSessionId,
+            optimisticSessionId: activeSessionOfKind(state, 'solve'),
             status: 'solving',
           },
         },
@@ -174,6 +203,7 @@ export function sessionReducer(state: State, action: Action): State {
         activeSessionId: session.id,
         displayedSessionId: session.id,
         displayedSolveId: solve.id,
+        displayedCheckId: null,
         tabMicrocopy: newTabMicrocopy,
         pendingNewSession: false,
       };
@@ -185,12 +215,74 @@ export function sessionReducer(state: State, action: Action): State {
       return { ...state, pendingSolves: newPending };
     }
 
+    // Check mode: same shape as a solve, in its own session kind.
+    case 'CHECK_INITIATED':
+      return {
+        ...state,
+        pendingSolves: {
+          ...state.pendingSolves,
+          [action.nonce]: {
+            kind: 'check',
+            nonce: action.nonce,
+            rawInputPreview: action.problemPreview,
+            optimisticSessionId: activeSessionOfKind(state, 'check'),
+            status: 'solving',
+          },
+        },
+      };
+
+    case 'CHECK_RECONCILED': {
+      const { nonce, check, session, display } = action;
+      const pendingSolves = { ...state.pendingSolves };
+      delete pendingSolves[nonce];
+      const known = session.is_new ? undefined : state.sessionsById[session.id];
+      const next: State = {
+        ...state,
+        pendingSolves,
+        checksById: { ...state.checksById, [check.id]: check },
+        sessionsById: {
+          ...state.sessionsById,
+          [session.id]: {
+            ...(known || { id: session.id, source: 'auto', created_at: session.created_at, solve_count: 0, kind: 'check' }),
+            name: session.name,
+            last_solve_at: check.created_at,
+            last_accessed_at: check.created_at,
+            check_count: (known?.check_count || 0) + 1,
+          },
+        },
+      };
+      if (!display) return next;
+      return {
+        ...next,
+        activeSessionId: session.id,
+        displayedSessionId: session.id,
+        displayedSolveId: null,
+        displayedCheckId: check.id,
+        tabMicrocopy: null,
+        pendingNewSession: false,
+      };
+    }
+
+    case 'CHECK_FAILED': {
+      const pendingSolves = { ...state.pendingSolves };
+      delete pendingSolves[action.nonce];
+      return { ...state, pendingSolves };
+    }
+
+    case 'DISPLAY_CHECK': {
+      const check = state.checksById[action.checkId];
+      if (!check) return state;
+      // View-only, like DISPLAY_SOLVE: activeSessionId doesn't move.
+      return { ...state, displayedCheckId: check.id, displayedSolveId: null, displayedSessionId: check.cluster_session_id };
+    }
+
     case 'DISPLAY_SOLVE': {
       const solve = state.solvesById[action.solveId];
       if (!solve) return state;
       return {
         ...state,
         displayedSolveId: action.solveId,
+        displayedCheckId: null,
         displayedSessionId: solve.cluster_session_id,
         // activeSessionId intentionally NOT changed — loading old work is view-only
       };
@@ -283,6 +375,7 @@ export function sessionReducer(state: State, action: Action): State {
         activeSessionId: action.sessionId,
         displayedSessionId: action.sessionId,
         displayedSolveId: null,          // empty composer, not an old solve (§6b)
+        displayedCheckId: null,
         tabMicrocopy: null,              // clear any stale cue on deliberate entry
         pendingNewSession: false,        // cancel any deferred-creation intent
         // Surface the session's contents in the sidebar — other sessions' expand
@@ -297,6 +390,7 @@ export function sessionReducer(state: State, action: Action): State {
         activeSessionId: null,
         displayedSessionId: null,
         displayedSolveId: null,
+        displayedCheckId: null,
         tabMicrocopy: null,
         pendingNewSession: false,
       };
@@ -307,6 +401,7 @@ export function sessionReducer(state: State, action: Action): State {
         activeSessionId: null,
         displayedSessionId: null,
         displayedSolveId: null,
+        displayedCheckId: null,
         tabMicrocopy: null,
         pendingNewSession: true,
       };
@@ -331,6 +426,14 @@ export function sessionReducer(state: State, action: Action): State {
 }
 
 // ---- Selectors ----
+
+export const sessionKind = (s: SessionMeta | undefined): 'solve' | 'check' => s?.kind || 'solve';
+
+// The active session, if new work of this kind can attach to it.
+export function activeSessionOfKind(state: State, kind: 'solve' | 'check'): string | null {
+  const id = state.activeSessionId;
+  return id && sessionKind(state.sessionsById[id]) === kind ? id : null;
+}
 
 // Effective expansion: explicit override wins; default is collapsed.
 export function isSessionExpanded(state: State, sessionId: string): boolean {
@@ -358,5 +461,12 @@ export function getRecencySections(
 export function getSessionSolves(state: State, sessionId: string): SolveMeta[] {
   return Object.values(state.solvesById)
     .filter(s => s.cluster_session_id === sessionId)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+}
+
+// Checks for a session, sorted newest-first.
+export function getSessionChecks(state: State, sessionId: string): CheckMeta[] {
+  return Object.values(state.checksById)
+    .filter(c => c.cluster_session_id === sessionId)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }

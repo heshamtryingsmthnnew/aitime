@@ -376,14 +376,21 @@ recorded in that report).
    consequence of a sub-term error can be flagged twice.
 
 **Free vs Pro gating:**
+Solve flow:
 - Free: step badges visible on transformation/evaluation sections and
   on checked calculus derivation steps
   (verified / mismatch / unverifiable / method-applied labels)
 - Pro: step diagnostic on mismatch — which step failed, evaluated
   forms on both sides. Diagnostic is informational only. Never
   overrides the final answer badge.
-  (The Free/Pro boundary for the check flow itself is still open in the
-  check-mode decision sheet.)
+Check flow:
+- Running a check: Free 3 per calendar month (FEATURE_LIMITS.check_taste);
+  signed-out visitors 1, then sign in; Pro unlimited. Checks have their
+  own meter, separate from the solve quotas.
+- Every check result shows its full diagnostic to the person who ran it,
+  Free or Pro.
+- A shared check page shows the full diagnostic to anyone, signed in or
+  not. Pro gates running checks, never viewing them.
 
 **Hard rule:** The model classifies and transcribes only: step_kind and,
 for calculus derivation steps, the line's claim type, its own
@@ -407,7 +414,8 @@ earn badges over time.
 wrong answers is the make-or-break product priority. The calculus
 amendment above sets how steps of user-submitted work are checked. The
 check-mode surface, input scope, verdict wording and Free/Pro boundary
-are still open in the check-mode decision sheet.
+are locked (STRATEGIC_DECISIONS.md, "Check mode surface") and built in
+v5.3.0-check (§9).
 
 ### Hard Rule — "No AI Checks AI" Scope
 
@@ -450,10 +458,12 @@ The audit result is always labeled as an audit, never as verification.
   no batch, no collections, no export. 3 free Advanced Verification /
   Cross-method audit "taste" checks per calendar month, plus one uncounted
   auto-fire check on the very first solve for a given identity, ever (not
-  page-session-scoped — see Phase 6b below).
+  page-session-scoped — see Phase 6b below). 3 checks of their own working per
+  calendar month (own meter, not the solve quotas); signed-out visitors get
+  1 check, then sign in.
 - **Pro:** $12/month — unlimited single-solve (both quotas lifted), unlimited
-  CAS/advanced verification, full history, batch (up to 50/batch),
-  collections, export
+  CAS/advanced verification, unlimited checks, full history, batch (up to
+  50/batch), collections, export
 
 ### Billing state (Phase 6b — locked)
 `billing_profiles` (Supabase table, keyed by `user_id`) is the sole source of
@@ -469,6 +479,8 @@ full implementation and Section 9's Phase 6b entry for what shipped.
 
 ### Unit Economics
 - Cost per query: ~$0.004–0.005 (one Sonnet call, normalization embedded)
+- Cost per check: ~$0.016 (spike round 3, sonnet-5-5). Free user's 3 checks:
+  ~$0.05/month.
 - Free user monthly cost: ~$1.00
 - Pro user monthly cost: ~$3.75
 - Gross margin per Pro user: ~$8.25 (~69%)
@@ -495,7 +507,9 @@ with no revenue signal and no conversion data to optimize against.
 ### Pro Tier Value (locked)
 Pro is not limit removal only. The following are Pro-exclusive:
 - CAS / Advanced verification
-- Step diagnostics (mismatch detail)
+- Step diagnostics on solves (mismatch detail). Check results always show
+  their own diagnostic.
+- Unlimited checks
 - Collections (create, organize, auto-organize)
 - Export: PDF, LaTeX, Anki — single solve and collections
 - Batch solve (up to 50 problems per batch). Free tier: single-solve only,
@@ -535,9 +549,10 @@ Current priorities (direction reset 2026-11-29, see STRATEGIC_DECISIONS.md):
    (2026-12-12): calculus derivation steps can be checked
    deterministically with math.js. Step-verification spec amended
    2026-12-13 (§6, "Calculus derivation steps").
-2. Check mode (mockup-first, check-mode decision sheet) built together
-   with share permalinks + server-rendered public pages (§14). Custom
-   domain is a prerequisite for any indexable page.
+2. Check mode with share links (§14, "Check share permalinks"): built,
+   v5.3.0-check, see its entry below for what is still owed before and
+   after deploy. Indexable public solve pages are not part of it, and a
+   custom domain is still a prerequisite for them.
 3. Collections — after check mode, target before spring midterms.
    Mockup-first, per DECISION_SHEET_grouping_model.md.
 4. Export — after collections. PDF and LaTeX first; Anki after.
@@ -2310,6 +2325,30 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
     the live site successfully.
   - BUILD_VERSION bumped v5.2.0-landing -> v5.2.1-sonnet55.
 
+🟡 Check Mode (BRIEF_check_mode.md, v5.3.0-check) — BUILT, NOT YET LIVE
+  - Migration 009 applied and verified 2026-12-15 (see Open Items).
+  - Not done until: /health shows v5.3.0-check, one real production check and its share link
+    work, and a check.completed event is seen in Supabase.
+  - A student enters a problem and their working. The model transcribes it,
+    math.js judges every line and, separately, the final answer (§6, "Calculus
+    derivation steps"). Calculus derivatives and integrals only.
+  - backend/check/ holds the spike v2 checker and transcriber, ported
+    unchanged (checkParity.test.js compares them with scripts/spike/). Never
+    edit the ported files; a model or prompt change re-runs the spike sets.
+  - A cut-off or unreadable transcription, a checker error or an unsupported
+    problem gives a message, never a verdict, and uses no allowance.
+  - Verdict copy is locked word for word (BRIEF_check_mode.md §7).
+  - Meters: check_taste (3 a month, accounts) and check_anon (1 ever per
+    anonymous id, fails closed). Pro is unlimited. The server enforces them.
+  - Own sidebar item, own session kind ('check'); a check never attaches to a
+    solve session or the reverse. Session-tab arrows are off for checks.
+  - Share links at /c/:hash: full diagnostic, never indexed, 410 once off.
+  - Landing pricing cards reworded (§12 of the brief); every limit on them is
+    read from GET /billing/status.
+  - Dev-set regression and cost: scripts/verify/REPORT_check_port.md.
+  - Not built: photo upload, math keyboard on the check input, "The verified
+    answer" block on shared pages, batch checks.
+
 🔲 Phase 6 — remaining deployment/monetization items (not in Phase 6b's scope)
   - Production Supabase Auth redirect URL — still proposed, not applied
     (tracked in Open Items, Phase 6a §4).
@@ -3441,6 +3480,41 @@ Sonnet 5.5 Migration + Truncation Guard (v5.2.1-sonnet55, new)
     err.response.data.error on the inline extractError line when reason is
     'model_output_truncated'.
   - BUILD_VERSION: "v5.2.1-sonnet55"
+
+Check Mode (v5.3.0-check, new)
+  - backend/check/claims.js, claims_v2.js, segment_v2.js: spike ports, frozen.
+  - backend/check/run.js: runCheck() = transcribe -> align steps to typed
+    lines -> checker in a worker thread with a time limit (worker.js) ->
+    record. renderCheck() reshapes a stored row for display; it never runs
+    math.js or the model, so a reload shows exactly the original result.
+  - backend/check/format.js: display LaTeX, printed only if it evaluates to
+    the same values the checker compared; otherwise the checker's own string.
+    Never changes a verdict. shape.js: sign flipped / constant factor, report-only.
+  - backend/check/routes.js: POST /check, GET /checks/:id, POST and DELETE
+    /checks/:id/share, GET /c/:hash. Limits 2000 / 4000 characters, 60 lines,
+    10 checks a minute per identity (in-memory, single instance). copy.js:
+    locked messages. store.js: inserts the row and names the session.
+  - backend/migrations/009_checks.sql: checks table (service_role only),
+    sessions.kind, p_kind on get_or_create_active_session. Applied 2026-12-15.
+  - backend/billing.js: check_taste, check_anon, checkFeatureOnce().
+    consumeFeatureTaste() and logEvent() now return their promise.
+  - backend/index.js: mounts the router; GET /sessions returns kind,
+    check_count and checks; /auth/merge-session re-owns checks;
+    GET /billing/status adds features.check_taste and check_anon.
+  - frontend/src/app/check/: model.ts (all result wording and line states, no
+    React), CheckResult.tsx (no hooks: the app and the shared page draw the
+    same component), CheckSurface.tsx, useCheckMode.ts, SharedPageShell.tsx.
+  - frontend/src/app/c/[hash]/page.tsx: server-rendered shared check.
+    src/proxy.ts answers 410 for a link turned off (a page can't set that
+    status) with /check-gone; next.config.ts sends X-Robots-Tag.
+  - frontend/src/app/page.tsx: wiring only. view 'solve' | 'check';
+    /?view=check opens the check surface, signed in or not.
+  - sessionReducer.ts: checksById, displayedCheckId, CHECK_INITIATED /
+    CHECK_RECONCILED / CHECK_FAILED / DISPLAY_CHECK, activeSessionOfKind().
+  - scripts/verify/: checkParity, checkFormat, checkApi (real server, stubbed
+    database and model) and checkUi (real components rendered to HTML) run in
+    run.js. checkPortRegression.js calls the model, so run it by hand.
+  - BUILD_VERSION: "v5.3.0-check"
 ```
 
 ## 11a. What Claude Code Should Never Do
@@ -3892,6 +3966,22 @@ Anonymous users can share. Anonymous shares are quality-gated and
 promoted to canonical if verified. Viral loop is never gated
 behind authentication.
 
+### Check share permalinks (locked, v5.3.0-check)
+A shared check is a separate surface from the solve pages above.
+- URL: `/c/[8-char-base62-hash]`, stored on the `checks` row. Only the
+  check's owner, signed in or not, can turn the link on or off. Sharing
+  again after turning it off brings the same link back.
+- Always noindex, nofollow: robots meta tag and `X-Robots-Tag` header. Do
+  not block `/c/` in robots.txt, or a crawler never sees the noindex. Never
+  in a sitemap, never canonical, no browse index, no quality gate.
+- Shows the full result to anyone: both verdicts, every line, the full
+  diagnostic, the problem as transcribed. Pro gates running checks, never
+  viewing them.
+- Never includes a user id, anonymous id, session or timestamp.
+- CTA: "Check your own working →" to `/?view=check`, where a signed-out
+  visitor can run their one check.
+- Turned off: 410 Gone. Never existed: 404.
+
 ### Relationship to private library (Section 12)
 Public pages and the private library are different surfaces of the
 same data. No browse index, no paginated list, no "all public solves"
@@ -4045,6 +4135,14 @@ Current kinds:
     payload identifies which feature, e.g. cas_taste; see billing.js FEATURE_LIMITS)
   billing.quota_daily_reached ✅ instrumented (/solve — free-tier 15/day hit)
   billing.quota_monthly_reached ✅ instrumented (/solve — free-tier 120/month hit)
+- Check (check mode): all ✅ instrumented (backend/check/routes.js), none frontend-emittable.
+  Payloads carry problem kind, line and verdict counts, final verdict, timings, stop_reason and
+  failure reason, never problem or working text.
+  check.completed (POST /check produced verdicts)
+  check.failed (no verdicts: truncated, unreadable_transcription, no_lines_read, model_error,
+    checker_timeout, checker_error, unsupported_kind)
+  check.share_created (POST /checks/:id/share)
+  check.share_revoked (DELETE /checks/:id/share; the link then answers 410)
 - Debug: debug.observation — removed. Every call site (the jpeg_bug_2026_05
   diagnostic) was deleted and the kind unregistered in the Phase 6a §0
   cleanup sweep; this vocabulary no longer includes it.
@@ -4187,18 +4285,35 @@ Prints recent events with aggregations by kind and severity.
   fixture confirmed the current artifact.js guards would not block a
   model-supplied graphable:true for this case, so the fix, if wanted, is
   prompt-only.
-- [OPEN — decision-sheet tier, check-mode sheet] Check-mode surface design: third
-  mode vs. state of the same input surface. Mockup-first — visual decisions
-  resolve by reacting to rendered mockups. Gating sub-question: input scope —
-  problem + candidate answer only, vs. optional pasted working (enables "your
-  step 3 broke"), vs. working required.
-- [OPEN — decision-sheet tier, check-mode sheet] Free/Pro boundary for checking
-  (what a free check includes; whether checking ever consumes CAS on free tier).
-  Constraints: free convincing enough to spread; Pro diagnostic clearly worth $12.
-- [OPEN — decision-sheet tier, check-mode sheet] Check verdict vocabulary:
-  whether check outcomes need their own user-facing states (e.g., Correct /
-  Incorrect at step N / Couldn't verify) vs. reusing the solve badge set. Same
-  honesty rules.
+- [CLOSED — v5.3.0-check] Check-mode surface and input scope: its own sidebar
+  item and surface, with inline per-line verdicts. Working is required; a final
+  answer alone is one line of working.
+- [CLOSED — v5.3.0-check] Free/Pro boundary for checking: 3 checks a month free,
+  1 signed out, unlimited on Pro, full diagnostic for everyone. Checking never
+  uses CAS.
+- [CLOSED — v5.3.0-check] Check verdict vocabulary: checks have their own locked
+  states (Correct / Incorrect / Couldn't verify; Checked / Follows from line N /
+  Breaks here), separate from the solve badges.
+- [CLOSED — 2026-12-15] Migration 009: applied by the
+  founder 2026-12-15 and verified in the SQL editor: one seven-argument
+  get_or_create_active_session ending in p_kind, 18 columns on checks,
+  sessions.kind, service_role-only grants, RLS on, and the real operations as
+  service_role (rolled back). A real insert + select through the backend's
+  service-role client also passed (insertCheck, test check deleted). The one
+  test session it made couldn't be deleted: service_role has no DELETE on
+  sessions. No backend code deletes sessions, so nothing depends on it yet;
+  session deletion will need a GRANT (Principle 18).
+- [OPEN — after deploying v5.3.0-check] /health reports it; the founder runs one
+  real check in production and opens its share link signed out; a
+  check.completed event is visible in Supabase.
+- [OPEN — landing Pro card] "Step diagnostics on every solve" and "Full solve
+  history" were removed on the founder's word (2026-12-15): the solve path has no
+  step checking yet, and free accounts get the same history. §8 still lists
+  both as Pro-exclusive. Each bullet comes back only when it is live and
+  Pro-only.
+- [OPEN — known limits of check mode] Magic-link sign-in returns to the home
+  surface, not the check surface (auth code was out of scope). Session-tab
+  arrows are off for check sessions.
 - [OPEN — decision-sheet tier, check-mode sheet] Batch × Check: whether batch
   becomes "check my whole problem set" (discrepancy-first navigation already
   built fits this); scope decision.

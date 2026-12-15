@@ -15,6 +15,10 @@ const tests = [
   'scripts/verify/rehydrateVerification.test.js',
   'scripts/verify/newSession.test.js',
   'scripts/verify/preTermFixes.test.js',
+  'scripts/verify/checkParity.test.js',
+  'scripts/verify/checkFormat.test.js',
+  'scripts/verify/checkApi.test.js',
+  'scripts/verify/checkUi.test.js',
 ];
 
 let allPassed = true;

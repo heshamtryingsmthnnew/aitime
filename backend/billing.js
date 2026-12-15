@@ -223,6 +223,8 @@ async function getMonthlyUsage(userId, anonSessionId) {
 // pre-registered set, so a dynamic kind-per-feature isn't an option.
 const FEATURE_LIMITS = {
   cas_taste: 3, // Advanced Verification / Cross-method audit, free tier
+  check_taste: 3, // checks a month, signed-in free accounts
+  check_anon: 1, // checks before signing in, once ever (checkFeatureOnce); never counts toward check_taste
 };
 
 function getFeatureLimit(featureKey) {
@@ -233,23 +235,28 @@ function getFeatureLimit(featureKey) {
   return limit;
 }
 
-async function getMonthlyFeatureUsage(featureKey, userId, anonSessionId) {
-  const cutoff = startOfCurrentUtcMonth();
+// since: ISO time, or null for all time. Returns null when the count failed.
+async function countFeatureUsage(featureKey, { userId, anonSessionId }, since) {
   let query = supabase
     .from('events')
     .select('id', { count: 'exact', head: true })
     .eq('kind', 'billing.feature_taste_used')
-    .contains('payload', { feature_key: featureKey })
-    .gte('created_at', cutoff);
+    .contains('payload', { feature_key: featureKey });
+  if (since) query = query.gte('created_at', since);
   if (userId) query = query.eq('user_id', userId);
   else if (anonSessionId) query = query.eq('session_id', anonSessionId);
   else return 0;
   const { count, error } = await query;
   if (error) {
-    console.error('[billing] getMonthlyFeatureUsage query failed:', error.message);
-    return 0;
+    console.error(`[billing] ${featureKey} usage count failed:`, error.message);
+    return null;
   }
   return count || 0;
+}
+
+// Fails open: a database hiccup shouldn't block a legitimate free user.
+async function getMonthlyFeatureUsage(featureKey, userId, anonSessionId) {
+  return (await countFeatureUsage(featureKey, { userId, anonSessionId }, startOfCurrentUtcMonth())) ?? 0;
 }
 
 // Read-only: how many of this identity's monthly taste slots for featureKey
@@ -261,11 +268,19 @@ async function checkFeatureTaste(featureKey, { userId, anonSessionId }) {
   return { used, limit, remaining: Math.max(0, limit - used), exceeded: used >= limit };
 }
 
+// Same shape, for an allowance given once ever instead of monthly. Fails
+// closed, like hasUsedAutoFire: an error must never hand out a second one.
+async function checkFeatureOnce(featureKey, identity) {
+  const limit = getFeatureLimit(featureKey);
+  const used = (await countFeatureUsage(featureKey, identity, null)) ?? limit;
+  return { used, limit, remaining: Math.max(0, limit - used), exceeded: used >= limit };
+}
+
 // Fire-and-forget: records that a taste slot was spent. Call only after
 // checkFeatureTaste confirmed a slot was available and the caller is
 // actually proceeding with the metered action.
 function consumeFeatureTaste({ featureKey, userId, anonSessionId, correlationId, buildVersion, extra }) {
-  logEvent({
+  return logEvent({
     kind: 'billing.feature_taste_used',
     severity: 'info',
     correlationId: correlationId || null,
@@ -344,6 +359,7 @@ module.exports = {
   getFeatureLimit,
   getMonthlyFeatureUsage,
   checkFeatureTaste,
+  checkFeatureOnce,
   consumeFeatureTaste,
   hasUsedAutoFire,
   requirePro,

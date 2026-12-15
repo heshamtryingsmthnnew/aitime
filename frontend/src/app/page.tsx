@@ -9,9 +9,13 @@ import { supabase } from '../lib/supabase';
 import { getSessionId, clearSessionId } from '../lib/session';
 import {
   sessionReducer, initialState as sessionInitialState,
-  getRecencySections, getSessionSolves, isSessionExpanded,
-  type SessionMeta, type SolveMeta,
+  getRecencySections, getSessionSolves, getSessionChecks, isSessionExpanded,
+  activeSessionOfKind, sessionKind,
+  type SessionMeta, type SolveMeta, type CheckMeta,
 } from './state/sessionReducer';
+import CheckSurface from './check/CheckSurface';
+import { useCheckMode } from './check/useCheckMode';
+import { checkDot } from './check/model';
 
 const dmSerifDisplay = DM_Serif_Display({ subsets: ['latin'], weight: '400' });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'] });
@@ -108,7 +112,7 @@ type BillingStatus = {
   current_period_end: string | null;
   hasStripeCustomer: boolean;
   solves: { daily: QuotaMeter; monthly: QuotaMeter };
-  features: { cas_taste: QuotaMeter };
+  features: { cas_taste: QuotaMeter; check_taste: QuotaMeter };
   auto_fire_available: boolean;
 };
 
@@ -631,9 +635,12 @@ function PricingCard({
   );
 }
 
-function LandingPage({ casFreeLimit, onCTAClick }: { casFreeLimit: number | null; onCTAClick: () => void }) {
-  const casLimitNode = casFreeLimit !== null
-    ? <span className={jetbrainsMono.className}>{casFreeLimit}</span>
+// Free-tier limits come from GET /billing/status, never from a number typed here.
+type FreeLimits = { dailySolves: number | null; checks: number | null; cas: number | null };
+
+function LandingPage({ freeLimits, onCTAClick }: { freeLimits: FreeLimits; onCTAClick: () => void }) {
+  const limitNode = (limit: number | null) => limit !== null
+    ? <span className={jetbrainsMono.className}>{limit}</span>
     : <span className="inline-block h-[1em] w-[1.4em] animate-pulse rounded bg-white/10 align-middle" aria-label="Loading" />;
 
   return (
@@ -726,22 +733,29 @@ function LandingPage({ casFreeLimit, onCTAClick }: { casFreeLimit: number | null
             <PricingCard
               name="Free"
               price="$0 · forever"
-              statWord="Unlimited"
+              statWord="Free"
               statSuffix="solving"
               bullets={[
-                'Unlimited problems, full step-by-step proofs',
+                <>{limitNode(freeLimits.dailySolves)} problems a day, full step-by-step proofs</>,
                 'A verification state on every solve — always on the record',
-                <>{casLimitNode}/month independent CAS confirmations</>,
+                <>{limitNode(freeLimits.checks)} checks of your own working a month</>,
+                <>{limitNode(freeLimits.cas)}/month independent CAS confirmations</>,
               ]}
-              footnote="Free is the whole product. Only the independent CAS check is metered."
+              footnote="Solving, checking your working and the independent CAS check all have free monthly or daily limits."
             />
             <PricingCard
               name="Pro"
               price="$12 / month"
-              statWord="Unmetered"
-              statSuffix="confirmation"
-              bullets={['Everything in Free', 'Unlimited independent CAS confirmations']}
-              footnote="Pro exists to lift the meter. That's all it does."
+              statWord="Unlimited"
+              statSuffix="checking"
+              bullets={[
+                'Everything in Free',
+                'Unlimited solving',
+                'Unlimited checks of your own working',
+                'Unlimited independent CAS confirmations',
+                'Batch solve, up to 50 problems at a time',
+              ]}
+              footnote="Pro lifts every limit. Shared checks stay open to everyone."
             />
           </div>
 
@@ -883,6 +897,23 @@ export default function Home() {
   const verificationDetails = getVerificationDetails(advancedVerifResult ?? artifact);
   const certaintyLabel = artifact ? getCertaintyLabel(artifact.verification.certainty) : null;
   const isActive = loading || !!artifact;
+
+  // Which surface fills the content area. /?view=check opens check mode, for
+  // signed-out visitors too. Nothing renders before authChecked, so reading the
+  // URL here can't cause a hydration mismatch.
+  const [view, setView] = useState<'solve' | 'check'>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'check' ? 'check' : 'solve');
+  const inCheck = view === 'check';
+  const checkMode = useCheckMode(sState, dispatch);
+  const clearCheck = checkMode.clear;
+  const goTo = useCallback((next: 'solve' | 'check') => {
+    setView(next);
+    window.history.replaceState(null, '', next === 'check' ? '/?view=check' : '/');
+  }, []);
+  // On a phone the open sidebar leaves no room for a check: start on the rail.
+  useEffect(() => {
+    if (inCheck && window.innerWidth < 640) dispatch({ type: 'SET_SIDEBAR_COLLAPSED', value: true });
+  }, [inCheck]);
   // Server-driven Pro check (Phase 6b) — replaces the old build-time
   // NEXT_PUBLIC_SHOW_BATCH_UI env flag. Absent (not hidden) for non-Pro;
   // defaults to hidden while billingStatus is still loading.
@@ -926,8 +957,22 @@ export default function Home() {
 
   const handleReset = useCallback(() => {
     clearWorkspace();
+    clearCheck();
     dispatch({ type: 'DEACTIVATE_SESSION' });
-  }, [clearWorkspace, dispatch]);
+    goTo('solve');
+  }, [clearWorkspace, clearCheck, goTo, dispatch]);
+
+  const handleOpenCheck = () => {
+    handleReset();
+    goTo('check');
+  };
+
+  // Back to the empty fields. New checks still go to the active check session.
+  const handleCheckAnother = () => {
+    clearCheck();
+    const sessionId = activeSessionOfKind(sState, 'check');
+    dispatch(sessionId ? { type: 'ACTIVATE_SESSION', sessionId } : { type: 'DEACTIVATE_SESSION' });
+  };
 
   // Activates a session (clicking it in the sidebar): clears the workspace to an
   // empty composer and points new solves at this session (§6b — does not auto-load
@@ -937,11 +982,14 @@ export default function Home() {
   // Arrow paging (handleTabNav) must NOT call this.
   const handleNewSession = useCallback(() => {
     clearWorkspace();
+    clearCheck();
     dispatch({ type: 'START_NEW_SESSION' });
-  }, [clearWorkspace, dispatch]);
+  }, [clearWorkspace, clearCheck, dispatch]);
 
   const handleActivateSession = useCallback((sessionId: string) => {
     clearWorkspace();
+    clearCheck();
+    goTo(sessionKind(sState.sessionsById[sessionId]));
     dispatch({ type: 'ACTIVATE_SESSION', sessionId });
     const at = new Date().toISOString();
     dispatch({ type: 'SESSION_ACCESSED', sessionId, at });
@@ -953,7 +1001,7 @@ export default function Home() {
       axios.post(`${API_URL}/sessions/${sessionId}/access`, {}, { headers })
         .catch(() => { /* fire-and-forget — logging failure is non-fatal */ });
     });
-  }, [clearWorkspace, dispatch]);
+  }, [clearWorkspace, clearCheck, goTo, sState.sessionsById, dispatch]);
 
   useEffect(() => {
     setExampleIndex(0);
@@ -1063,17 +1111,19 @@ export default function Home() {
       const headers: Record<string, string> = { 'X-Session-Id': getSessionId() };
       if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
       const res = await axios.get(`${API_URL}/sessions`, { headers });
-      const rawSessions: Array<SessionMeta & { solves: Array<Omit<SolveMeta, 'cluster_session_id'>> }> =
+      const rawSessions: Array<SessionMeta & { solves: Array<Omit<SolveMeta, 'cluster_session_id'>>; checks?: Array<Omit<CheckMeta, 'cluster_session_id'>> }> =
         res.data.sessions || [];
       const sessions: SessionMeta[] = rawSessions.map(s => ({
         id: s.id, name: s.name, source: s.source,
         created_at: s.created_at, last_solve_at: s.last_solve_at,
         last_accessed_at: s.last_accessed_at, solve_count: s.solve_count,
+        kind: s.kind, check_count: s.check_count,
       }));
       const solves: SolveMeta[] = rawSessions.flatMap(s =>
         (s.solves || []).map(solve => ({ ...solve, cluster_session_id: s.id, raw_input_preview: (solve as unknown as { raw_input: string }).raw_input || '' }))
       );
-      dispatch({ type: 'SESSIONS_FETCH_SUCCESS', sessions, solves });
+      const checks: CheckMeta[] = rawSessions.flatMap(s => (s.checks || []).map(c => ({ ...c, cluster_session_id: s.id })));
+      dispatch({ type: 'SESSIONS_FETCH_SUCCESS', sessions, solves, checks });
     } catch (e) {
       console.warn('[sessions] fetch failed', e);
       dispatch({ type: 'SESSIONS_FETCH_ERROR' });
@@ -1128,6 +1178,8 @@ export default function Home() {
       if (event === 'SIGNED_OUT') {
         // Clear session history state on sign-out
         dispatch({ type: 'SESSIONS_FETCH_SUCCESS', sessions: [], solves: [] });
+        clearCheck();
+        goTo('solve');
         // Re-fetch anon sessions (if any survive sign-out)
         fetchSessions(null);
         fetchBillingStatus(null);
@@ -1135,13 +1187,27 @@ export default function Home() {
     });
 
     return () => subscription.unsubscribe();
-  }, [fetchSessions, fetchBillingStatus]);
+  }, [fetchSessions, fetchBillingStatus, clearCheck, goTo]);
+
+  const handleRunCheck = async () => {
+    await checkMode.run();
+    const { data } = await supabase.auth.getSession();
+    fetchBillingStatus(data.session?.access_token);
+  };
+
+  const handleOpenStoredCheck = (checkId: string) => {
+    clearWorkspace();
+    goTo('check');
+    checkMode.open(checkId);
+  };
 
   const loadHistoricalSolve = async (solveId: string) => {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     // Require auth for /history/get/:id (anon users see sessions in sidebar but can't load details)
     if (!token) return;
+    clearCheck();
+    goTo('solve');
 
     // Dispatch DISPLAY_SOLVE before the network call so sidebar highlights immediately.
     // activeSessionId is NOT changed — loading old work is view-only.
@@ -1354,19 +1420,25 @@ export default function Home() {
 
   // ---- Root routing (BRIEF_LANDING_PAGE.md v5.2.0) ----
   // Signed-in visitors see the solve surface unchanged; logged-out visitors see
-  // the public landing page. Read-only against existing auth state — no changes
+  // the public landing page, or the check surface at /?view=check (one free
+  // check, then sign in). Read-only against existing auth state — no changes
   // to auth logic itself. Placed after every hook above so hook order never
   // depends on this branch (React rules-of-hooks safe).
   if (!authChecked) {
     // Blank shell avoids flashing the wrong surface while the session check is in flight.
     return <main className="min-h-screen bg-zinc-950" />;
   }
-  if (!user) {
+  const openAuthModal = () => { setShowAuthModal(true); setAuthSent(false); setAuthEmail(''); setAuthError(null); };
+  if (!user && !inCheck) {
     return (
       <>
         <LandingPage
-          casFreeLimit={billingStatus?.features.cas_taste.limit ?? null}
-          onCTAClick={() => { setShowAuthModal(true); setAuthSent(false); setAuthEmail(''); setAuthError(null); }}
+          freeLimits={{
+            dailySolves: billingStatus?.solves.daily.limit ?? null,
+            checks: billingStatus?.features.check_taste.limit ?? null,
+            cas: billingStatus?.features.cas_taste.limit ?? null,
+          }}
+          onCTAClick={openAuthModal}
         />
         {renderAuthModal()}
       </>
@@ -1544,7 +1616,7 @@ export default function Home() {
           ? { Authorization: `Bearer ${sessionData.session.access_token}` }
           : {}),
       };
-      const res = await axios.post(`${API_URL}/solve`, { question, mode, active_session_id: sState.activeSessionId, force_new: sState.pendingNewSession || false }, { headers: authHeaders });
+      const res = await axios.post(`${API_URL}/solve`, { question, mode, active_session_id: activeSessionOfKind(sState, 'solve'), force_new: sState.pendingNewSession || false }, { headers: authHeaders });
 
       // Clear scheduled stage timers
       solveTimersRef.current.forEach(clearTimeout);
@@ -1995,11 +2067,13 @@ export default function Home() {
     if (badge === 'checked') return 'bg-white/40';
     return 'bg-zinc-600';
   };
+  const CHECK_DOTS = { emerald: 'bg-emerald-400', amber: 'bg-amber-400', zinc: 'bg-zinc-600' };
 
   // Renders one session row: expand chevron + TOGGLE_SESSION, active highlight,
   // rename affordance, nested pending/solve rows. Shared by the Recent and Earlier
   // sections — only the grouping wrapper differs.
   const renderSessionRow = (session: SessionMeta) => {
+    const isCheckSession = sessionKind(session) === 'check';
     const sessionSolves = getSessionSolves(sState, session.id);
     const isSessionOpen = isSessionExpanded(sState, session.id);
     const pendingForSession = pendingSolvesArr.filter(p => p.optimisticSessionId === session.id);
@@ -2029,6 +2103,12 @@ export default function Home() {
               <polygon points="12 2 2 7 12 12 22 7 12 2" />
               <polyline points="2 17 12 22 22 17" />
               <polyline points="2 12 12 17 22 12" />
+            </svg>
+          )}
+          {/* Check session icon */}
+          {isCheckSession && (
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1.5 flex-shrink-0 text-zinc-500">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
           )}
           {/* Session name / rename input — click activates this session */}
@@ -2071,7 +2151,7 @@ export default function Home() {
           </button>
           {/* Solve count badge */}
           {!isRenaming && (
-            <span className="ml-1 flex-shrink-0 text-[10px] font-normal text-zinc-600">{session.solve_count}</span>
+            <span className="ml-1 flex-shrink-0 text-[10px] font-normal text-zinc-600">{isCheckSession ? session.check_count ?? 0 : session.solve_count}</span>
           )}
           {/* Pencil rename button — revealed on row hover */}
           {!isRenaming && (
@@ -2100,8 +2180,20 @@ export default function Home() {
             {pendingForSession.map(pending => (
               <div key={pending.nonce} className="flex items-center gap-3 py-1.5 pr-3 opacity-50">
                 <div className="h-[5px] w-[5px] flex-shrink-0 animate-pulse rounded-full bg-zinc-500" />
-                <span className="truncate text-[13px] italic text-zinc-500">solving…</span>
+                <span className="truncate text-[13px] italic text-zinc-500">{pending.kind === 'check' ? 'checking…' : 'solving…'}</span>
               </div>
+            ))}
+            {/* Checks — click opens the stored result */}
+            {getSessionChecks(sState, session.id).map(c => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={(e) => { e.stopPropagation(); handleOpenStoredCheck(c.id); }}
+                className={`flex w-full items-center gap-3 rounded-[5px] py-1.5 pr-3 text-left transition-colors ${sState.displayedCheckId === c.id ? 'bg-white/[0.03] text-zinc-200' : 'hover:bg-white/[0.02] text-zinc-400'}`}
+              >
+                <span className={`h-[5px] w-[5px] flex-shrink-0 rounded-full ${CHECK_DOTS[checkDot(c.final_verdict, c.first_break_line)]}`} />
+                <p className="min-w-0 flex-1 truncate text-[13px]">{c.problem_text}</p>
+              </button>
             ))}
             {/* Real solve rows — all shown, inset rounded active highlight */}
             {sessionSolves.map(solve => {
@@ -2210,6 +2302,19 @@ export default function Home() {
             {sidebarOpen && <span>Home</span>}
           </button>
 
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); handleOpenCheck(); }}
+            aria-label="Check"
+            className={`flex w-full items-center rounded-md py-2 text-[14px] text-zinc-300 transition-colors hover:bg-white/[0.03] hover:text-zinc-100 ${sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0'}`}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <path d="M8 12.5l3 3 5.5-6.5" />
+            </svg>
+            {sidebarOpen && <span>Check</span>}
+          </button>
+
           {showBatchUI && (
             <button
               type="button"
@@ -2316,7 +2421,7 @@ export default function Home() {
                 {pendingSolvesArr.filter(p => p.optimisticSessionId === null).map(pending => (
                   <div key={pending.nonce} className="flex items-center gap-2 px-3 py-2 opacity-50">
                     <div className="h-[6px] w-[6px] flex-shrink-0 animate-pulse rounded-full bg-zinc-500" />
-                    <span className="truncate text-[13px] italic text-zinc-500">solving…</span>
+                    <span className="truncate text-[13px] italic text-zinc-500">{pending.kind === 'check' ? 'checking…' : 'solving…'}</span>
                   </div>
                 ))}
 
@@ -2464,13 +2569,15 @@ export default function Home() {
 
       {/* Session Tab — top-center, always visible */}
       {(() => {
-        const displayedSession = sState.displayedSessionId
+        const shownSession = sState.displayedSessionId
           ? sState.sessionsById[sState.displayedSessionId]
           : null;
+        // Work finishing on the other surface never renames this one's tab.
+        const displayedSession = shownSession && sessionKind(shownSession) === view ? shownSession : null;
         const displayedSolves = sState.displayedSessionId
           ? getSessionSolves(sState, sState.displayedSessionId)
           : [];
-        const showArrows = displayedSolves.length >= 2;
+        const showArrows = !inCheck && displayedSolves.length >= 2;
         const currentIdx = sState.displayedSolveId
           ? displayedSolves.findIndex(s => s.id === sState.displayedSolveId)
           : -1;
@@ -2583,7 +2690,7 @@ export default function Home() {
       })()}
 
       {/* Sticky answer bar — appears when answer box scrolls out of view */}
-      {artifact && (
+      {artifact && !inCheck && (
         <div
           className={`fixed top-9 right-0 z-[25] h-9 transition-all duration-300 ${
             showStickyBar
@@ -2644,7 +2751,7 @@ export default function Home() {
 
       {/* Slogan — fixed, visible in idle state only, centered in content area */}
       <div
-        className={`pointer-events-none fixed z-10 text-center transition-opacity duration-[380ms] ease-out ${isActive ? 'opacity-0' : 'opacity-100'}`}
+        className={`pointer-events-none fixed z-10 text-center transition-opacity duration-[380ms] ease-out ${isActive || inCheck ? 'opacity-0' : 'opacity-100'}`}
         style={{ top: '42vh', left: `calc(50% + ${contentOffset}px)`, transform: 'translateX(-50%) translateY(-50%)' }}
       >
         <p className={`${dmSerifDisplay.className} text-2xl text-zinc-300`}>
@@ -2655,12 +2762,12 @@ export default function Home() {
       </div>
 
       {/* Scrollable content — margin clears the fixed left panel; pt-20 clears session tab + sticky bar */}
-      <div className="relative z-10 px-6 pt-20 pb-[280px]" style={{ marginLeft: sidebarWidth, transition: 'margin-left 200ms' }}>
+      <div className={`relative z-10 pt-20 ${inCheck ? 'px-4 pb-20 max-sm:!ml-14 sm:px-8' : 'px-6 pb-[280px]'}`} style={{ marginLeft: sidebarWidth, transition: 'margin-left 200ms' }}>
 
         {/* Dot pattern — content area only */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none fixed bottom-0 right-0 transition-opacity duration-[380ms] ease-out ${isActive ? 'opacity-0' : 'opacity-100'}`}
+          className={`pointer-events-none fixed bottom-0 right-0 transition-opacity duration-[380ms] ease-out ${(inCheck ? checkMode.check : isActive) ? 'opacity-0' : 'opacity-100'}`}
           style={{
             top: 0,
             left: sidebarWidth,
@@ -2673,8 +2780,21 @@ export default function Home() {
           }}
         />
 
+        {inCheck && (
+          <section className="relative z-10">
+            <CheckSurface
+              mode={checkMode}
+              signedIn={!!user}
+              onRun={handleRunCheck}
+              onAnother={handleCheckAnother}
+              onSignIn={openAuthModal}
+              onUpgrade={handleUpgradeClick}
+            />
+          </section>
+        )}
+
         {/* Solve Surface */}
-        <section className="px-2 py-2">
+        <section className={`px-2 py-2 ${inCheck ? 'hidden' : ''}`}>
 
           {solveStage !== 'idle' && (
             <SolveProgress stage={solveStage} />
@@ -3155,7 +3275,7 @@ export default function Home() {
 
       {/* Floating Input Composer — centered in content area (right of sidebar panel) */}
       <div
-        className="fixed"
+        className={inCheck ? 'hidden' : 'fixed'}
         style={{
           left: `calc(50% + ${contentOffset}px)`,
           transform: 'translateX(-50%)',

@@ -786,6 +786,31 @@ strictly requires, not engine breadth.
 
 ---
 
+## LOCKED — Check mode surface (2026-12-12, 2026-12-14)
+
+**Status:** Locked by founder.
+
+- Result layout: inline per-line verdicts. Summary-first was rejected.
+- Input: the problem, plus the student's working.
+- Verdict copy is locked word for word (the "Locked verdict copy" board).
+  Any change goes back to the founder first.
+- The transcribed problem is shown on every result.
+- Independent errors are each flagged, using the locked carry-forward
+  wording; a line that follows validly from an error is not flagged.
+- Share pages are noindex, show the full diagnostic for that check to
+  anyone, and carry the CTA "Check your own working →". The indexed SEO
+  surface is founder-written curated pages (still proposed, not built).
+- Pro gates running checks, not viewing shared ones.
+- The solve path is out of scope for check mode.
+- Any change to the transcription model or prompt re-runs the
+  development and blind spike sets before it ships.
+- Check mode has its own sidebar nav item under Home, above Batch solve.
+- Finished checks appear in Recent as sessions, told apart from solve
+  sessions by an icon, not by color (emerald and amber stay reserved for
+  verification states).
+
+---
+
 ## REVISION LOG
 
 - **Initial draft** — Logged after conversation about moving from "validated solver" to potential "workflow environment." Decided to defer all expansion decisions until post-Phase 5 conversion data exists.
@@ -794,3 +819,4 @@ strictly requires, not engine breadth.
 - **Direction reset (2026-11-29)** — Income as top-priority design criterion; spring calculus cohort as test bed; build order locked (spike → check mode + permalinks → collections → export); nothing cut; interactive mode held; curated SEO library and its two rule amendments logged as proposed, not locked.
 - **Check grading model (2026-11-30)** — Carry-forward grading locked: errors flagged where made, consequences not re-flagged, final answer verdict separate.
 - **Calculus derivation steps (2026-12-13)** — After spike round 3 Phase B (48/48, blind), the founder approved amending the locked step-verification spec. Calculus derivation steps are now checked by math.js under spike v2 (the model transcribes, the checker decides), scoped calculus-first, with narrow evidence and a hand review of early real checks. Annotated the validation architecture map, the SymPy "Option B" guard and the direction-reset spike question to match.
+- **Check mode surface (2026-12-12, 2026-12-14)** — Founder locked the check mode surface: inline per-line verdicts, word-for-word verdict copy, noindex share pages with the full diagnostic, Pro gating running checks but not viewing shared ones, and a Check nav item with check sessions in Recent. Built under BRIEF_check_mode.md.

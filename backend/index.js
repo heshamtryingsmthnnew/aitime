@@ -15,9 +15,12 @@ const { stripe } = require('./stripeClient');
 const {
   computeIsPro, getBillingProfile, ensureBillingProfileCustomer,
   upsertBillingProfileFromSubscription, getDailyUsage, getMonthlyUsage,
-  checkFeatureTaste, consumeFeatureTaste, hasUsedAutoFire,
-  requirePro, FREE_DAILY_SOLVE_LIMIT, FREE_MONTHLY_SOLVE_LIMIT,
+  checkFeatureTaste, checkFeatureOnce, consumeFeatureTaste, hasUsedAutoFire, isProForUser,
+  requirePro, FREE_DAILY_SOLVE_LIMIT, FREE_MONTHLY_SOLVE_LIMIT, FEATURE_LIMITS,
 } = require('./billing');
+const { runCheck } = require('./check/run');
+const { insertCheck } = require('./check/store');
+const { createCheckRouter } = require('./check/routes');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -42,7 +45,7 @@ const batchUpload = multer({
   },
 });
 
-const BUILD_VERSION = "v5.2.1-sonnet55";
+const BUILD_VERSION = "v5.3.0-check";
 const WOLFRAM_APP_ID = process.env.WOLFRAM_APP_ID;
 const SOLUTION_MODEL = process.env.SOLUTION_MODEL || 'claude-sonnet-5-5';
 
@@ -2931,7 +2934,21 @@ app.post('/auth/merge-session', async (req, res) => {
       console.error('[auth/merge-session] sessions re-own error (non-fatal):', sessErr.message);
     }
 
-    res.json({ merged: (data || []).length });
+    // 3. Re-own checks, same 24-hour window as solves. The signed-out check was
+    // charged to check_anon, so it doesn't use one of the account's free checks.
+    const { data: checks, error: checksErr } = await supabase
+      .from('checks')
+      .update({ user_id: user.id, anon_session_id: null })
+      .eq('anon_session_id', session_id)
+      .is('user_id', null)
+      .gte('created_at', cutoff)
+      .select('id');
+
+    if (checksErr) {
+      console.error('[auth/merge-session] checks re-own error (non-fatal):', checksErr.message);
+    }
+
+    res.json({ merged: (data || []).length, merged_checks: (checks || []).length });
   } catch (err) {
     console.error('[auth/merge-session] error:', err.message);
     logEvent({
@@ -3050,11 +3067,15 @@ app.get('/billing/status', async (req, res) => {
     const isPro = computeIsPro(profile);
     const identity = { userId: user?.id || null, anonSessionId };
 
-    const [dailyUsed, monthlyUsed, casTaste, autoFireUsed] = await Promise.all([
+    const unmetered = { used: 0, limit: null, remaining: null };
+    const [dailyUsed, monthlyUsed, casTaste, autoFireUsed, checkTaste, checkAnon] = await Promise.all([
       getDailyUsage(identity.userId, identity.anonSessionId),
       getMonthlyUsage(identity.userId, identity.anonSessionId),
-      isPro ? Promise.resolve({ used: 0, limit: null, remaining: null }) : checkFeatureTaste('cas_taste', identity),
+      isPro ? unmetered : checkFeatureTaste('cas_taste', identity),
       hasUsedAutoFire(identity.userId, identity.anonSessionId),
+      // check_taste is the account allowance: nothing used until you sign in.
+      isPro ? unmetered : checkFeatureTaste('check_taste', { userId: identity.userId }),
+      user ? null : checkFeatureOnce('check_anon', { anonSessionId }),
     ]);
 
     res.json({
@@ -3084,6 +3105,9 @@ app.get('/billing/status', async (req, res) => {
         cas_taste: isPro
           ? { used: 0, limit: null, remaining: null }
           : { used: casTaste.used, limit: casTaste.limit, remaining: casTaste.remaining },
+        check_taste: { used: checkTaste.used, limit: checkTaste.limit, remaining: checkTaste.remaining },
+        // Signed-out visitors only; null once signed in.
+        check_anon: checkAnon && { used: checkAnon.used, limit: checkAnon.limit, remaining: checkAnon.remaining },
       },
       // Once per identity, ever — not reset by GET /billing/status being called.
       auto_fire_available: !autoFireUsed,
@@ -3109,7 +3133,7 @@ app.get('/sessions', async (req, res) => {
     // Fetch sessions owned by this owner
     let sessQuery = supabase
       .from('sessions')
-      .select('id, name, source, created_at, last_solve_at, last_accessed_at');
+      .select('id, name, source, kind, created_at, last_solve_at, last_accessed_at');
 
     if (user) {
       sessQuery = sessQuery.eq('user_id', user.id);
@@ -3137,6 +3161,23 @@ app.get('/sessions', async (req, res) => {
 
     if (solvesErr) throw solvesErr;
 
+    const checksBySession = {};
+    const checkSessionIds = sessions.filter(s => s.kind === 'check').map(s => s.id);
+    if (checkSessionIds.length) {
+      const { data: checks, error: checksErr } = await supabase
+        .from('checks')
+        .select('id, created_at, problem_text, problem_kind, final_verdict, first_break_line, cluster_session_id')
+        .in('cluster_session_id', checkSessionIds)
+        .order('created_at', { ascending: false });
+
+      if (checksErr) throw checksErr;
+
+      for (const { cluster_session_id: sid, problem_text: text, ...check } of (checks || [])) {
+        if (!checksBySession[sid]) checksBySession[sid] = [];
+        checksBySession[sid].push({ ...check, problem_text: text.length > 80 ? text.slice(0, 80) + '…' : text });
+      }
+    }
+
     // Group solves by session
     const solvesBySession = {};
     for (const solve of (solves || [])) {
@@ -3156,11 +3197,14 @@ app.get('/sessions', async (req, res) => {
       id: s.id,
       name: s.name,
       source: s.source,
+      kind: s.kind,
       created_at: s.created_at,
       last_solve_at: s.last_solve_at,
       last_accessed_at: s.last_accessed_at,
       solve_count: (solvesBySession[s.id] || []).length,
       solves: solvesBySession[s.id] || [],
+      check_count: (checksBySession[s.id] || []).length,
+      checks: checksBySession[s.id] || [],
     }));
 
     res.json({ sessions: result });
@@ -3558,6 +3602,14 @@ app.post('/events', async (req, res) => {
 
   res.json({ ok: true });
 });
+
+// ---- Check mode: POST /check, /checks/:id, /checks/:id/share, public /c/:hash ----
+app.use(createCheckRouter({
+  supabase, getUserFromToken, logEvent, newCorrelationId, buildVersion: BUILD_VERSION,
+  isProForUser, featureLimits: FEATURE_LIMITS, checkFeatureTaste, checkFeatureOnce, consumeFeatureTaste,
+  insertCheck: (args) => insertCheck({ supabase, recomputeSessionName }, args),
+  runCheck,
+}));
 
 if (process.env.RUN_VALIDATION_TESTS === "true") {
   runValidationTests();
