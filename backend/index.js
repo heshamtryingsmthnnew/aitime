@@ -45,7 +45,7 @@ const batchUpload = multer({
   },
 });
 
-const BUILD_VERSION = "v5.3.2-open-ending";
+const BUILD_VERSION = "v5.3.3-rounded-decimals";
 const WOLFRAM_APP_ID = process.env.WOLFRAM_APP_ID;
 const SOLUTION_MODEL = process.env.SOLUTION_MODEL || 'claude-sonnet-5-5';
 

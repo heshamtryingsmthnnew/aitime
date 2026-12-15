@@ -151,6 +151,15 @@ const made = (problem, steps, final) => checkOf(`${problem.kind} ${problem.expr}
   same(['∫ x dx + ∫ e^x dx', '∫ x dx - 2∫ e^x dx', '∫ x dx − (1/2) ∫ e^x dx', '∫ 3x^2 dx = 3 ∫ x^2 dx', 'x e^x - ∫ e^x dx', '\\int x dx - 2 \\cdot \\int x^2 dx', "f'(x) = 2x"].map(multipliesIntegrals), Array(7).fill(false), 'sums, number multiples and rewritten integrals are left alone');
   assert(runs.every((r) => JSON.stringify(withholdMisread(r.parsed)) === JSON.stringify(r.parsed)), `none of the ${runs.length} dev-set transcriptions is changed`);
 
+  console.log('\nRounded decimals');
+  const area = { kind: 'definite_integral', expr: '1/x', a: '1', b: '2' };
+  const valued = (value) => made(area, [['[ln x] from 1 to 2', { type: 'bracket', basis: 0, var: 'x', a: '1', b: '2', F: 'log(x)' }], ['= ln 2', { type: 'rewrite', basis: 1, result: 'log(2)' }], [`= ${value}`, { type: 'rewrite', basis: 2, result: value }]], value);
+  const rounding = async (value) => { const c = (await valued(value)).check; return [states(c)[2], c.final.verdict]; };
+  for (const v of ['0.693', '0.69', '0.7', '0.6931472']) same(await rounding(v), ['follows 2', 'correct'], `ln 2 = ${v} is right`);
+  for (const v of ['0.695', '0.5', '0.639', '1', '2/3']) same(await rounding(v), ['breaks', 'incorrect'], `ln 2 = ${v} is wrong`);
+  const coefficient = async (r) => { const c = (await made({ kind: 'derivative', expr: '2^x' }, [['line', { type: 'derivative', basis: 0, result: r }]], r)).check; return [states(c)[0], c.final.verdict]; };
+  same([await coefficient('0.693*2^x'), await coefficient('0.5*2^x'), await coefficient('0.75*2^x')], [['unverified', 'couldnt_verify'], ['breaks', 'incorrect'], ['breaks', 'incorrect']], 'a rounded coefficient is not flagged; a wrong one is');
+
   console.log('\nLocked copy in the rendered result (criterion 7)');
   const pages = dev.map((d) => draw(d.check)).concat(draw(none), draw(lost));
   const all = pages.join('\n');

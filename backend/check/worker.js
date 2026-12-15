@@ -8,8 +8,9 @@
 const { parentPort, workerData } = require('worker_threads');
 const { checkWork } = require('./claims_v2');
 const { buildDisplay } = require('./format');
+const { forgiveRounding } = require('./rounding');
 
 const { parsed, lineOfStep } = workerData;
-const output = checkWork(parsed);
+const output = forgiveRounding(checkWork(parsed));
 const display = buildDisplay(parsed, output, (index) => lineOfStep[index] ?? null);
 parentPort.postMessage(JSON.stringify({ output, display })); // exactly what gets stored
