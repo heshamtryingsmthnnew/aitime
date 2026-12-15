@@ -840,8 +840,16 @@ it. New student-facing wording still needs the founder's word, string by string.
   suggests it, math.js must confirm it before it is shown, it is labelled a
   suggestion, and it never gives the final answer. AI still never judges the
   student's work.
-- Build order: the unfair "Incorrect" fix, the new surface with photo input,
-  naming wrong methods, then the next-step button.
+- Build order (revised by the founder the same day to bring precalculus in
+  first): the unfair "Incorrect" fix; precalculus where each line equals the one
+  before (simplify, expand, factor, logs, exponents, trig identities, exact
+  values); the new surface with photo input, covering calculus and precalculus;
+  equations and inequalities; naming wrong methods; the next-step button.
+  Graphs and word problems: not yet.
+- Precalculus gets its own AI instructions, so the tested calculus ones stay
+  untouched, and is tested the same way: working with and without planted
+  mistakes. Building it is approved; shipping it is a separate founder decision
+  on the results (scripts/precalc/REPORT.md).
 
 ---
 

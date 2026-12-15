@@ -19,6 +19,7 @@ const tests = [
   'scripts/verify/checkFormat.test.js',
   'scripts/verify/checkApi.test.js',
   'scripts/verify/checkUi.test.js',
+  'scripts/verify/precalc.test.js',
 ];
 
 let allPassed = true;

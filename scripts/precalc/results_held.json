@@ -1,0 +1,3783 @@
+{
+ "totals": {
+  "runs": 78,
+  "errors": 0,
+  "planted": 42,
+  "caught": 42,
+  "false_flags": 1,
+  "lines_without_verdict": 0,
+  "final_right": 78,
+  "final_wrong": 0,
+  "final_silent": 0
+ },
+ "tokens": [
+  205432,
+  25159
+ ],
+ "hashes": {
+  "prompt": "8b383d4a1073ae5c",
+  "checker": "73729be2bd2d49b2"
+ },
+ "runs": [
+  {
+   "id": "C1-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^2 - 5*x + 6)/(x^2 - 4)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "(x-2)(x-3) / ((x-2)(x+2))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "((x - 2)*(x - 3))/((x - 2)*(x + 2))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "(x-3)/(x+2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(x - 3)/(x + 2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(x - 3)/(x + 2)"
+    }
+   }
+  },
+  {
+   "id": "C1-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^2 - 5*x + 6)/(x^2 - 4)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= \\frac{(x-2)(x-3)}{(x-2)(x+2)}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "((x - 2)*(x - 3))/((x - 2)*(x + 2))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\frac{x-3}{x+2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(x - 3)/(x + 2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(x - 3)/(x + 2)"
+    }
+   }
+  },
+  {
+   "id": "C1-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^2 - 5*x + 6)/(x^2 - 4)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "top: x² - 5x + 6 = (x - 2)(x - 3)",
+      "claim": {
+       "type": "equality",
+       "lhs": "x^2 - 5*x + 6",
+       "rhs": "(x - 2)*(x - 3)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "bottom: x² - 4 = (x - 2)(x + 2)",
+      "claim": {
+       "type": "equality",
+       "lhs": "x^2 - 4",
+       "rhs": "(x - 2)*(x + 2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "cancel x - 2 so (x - 3)/(x + 2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(x - 3)/(x + 2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(x - 3)/(x + 2)"
+    }
+   }
+  },
+  {
+   "id": "C2-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "6/(sqrt(7) - 1)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= 6(sqrt(7) + 1)/((sqrt(7) - 1)(sqrt(7) + 1))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(6*(sqrt(7) + 1))/((sqrt(7) - 1)*(sqrt(7) + 1))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= 6(sqrt(7) + 1)/6",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(6*(sqrt(7) + 1))/6"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= sqrt(7) + 1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "sqrt(7) + 1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "sqrt(7) + 1"
+    }
+   }
+  },
+  {
+   "id": "C2-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "6/(sqrt(7) - 1)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\frac{6}{\\sqrt7-1}\\cdot\\frac{\\sqrt7+1}{\\sqrt7+1}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(6/(sqrt(7) - 1))*((sqrt(7) + 1)/(sqrt(7) + 1))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\frac{6(\\sqrt7+1)}{7-1}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(6*(sqrt(7) + 1))/(7 - 1)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= \\sqrt7+1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "sqrt(7) + 1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "sqrt(7) + 1"
+    }
+   }
+  },
+  {
+   "id": "C2-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "6/(sqrt(7) - 1)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "times by the conjugate",
+      "claim": {
+       "type": "none"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "6(√7 + 1)/(7 - 1)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(6*(sqrt(7) + 1))/(7 - 1)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "√7 + 1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "sqrt(7) + 1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "sqrt(7) + 1"
+    }
+   }
+  },
+  {
+   "id": "C3-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(1/x - 1/3)/(x - 3)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= ((3 - x)/(3x))/(x - 3)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "((3 - x)/(3*x))/(x - 3)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= (3 - x)/(3x(x - 3))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(3 - x)/(3*x*(x - 3))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= -1/(3x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "-1/(3*x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "-1/(3*x)"
+    }
+   }
+  },
+  {
+   "id": "C3-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "((1/x) - (1/3))/(x - 3)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\frac{\\frac{3-x}{3x}}{x-3}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(((3 - x)/(3*x)))/(x - 3)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "\\frac{3-x}{3x(x-3)}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(3 - x)/(3*x*(x - 3))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "-\\frac{1}{3x}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "-(1)/(3*x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "-(1)/(3*x)"
+    }
+   }
+  },
+  {
+   "id": "C3-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(1/x - 1/3)/(x - 3)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "1/x - 1/3 = (3 - x)/3x",
+      "claim": {
+       "type": "equality",
+       "lhs": "1/x - 1/3",
+       "rhs": "(3 - x)/(3*x)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "(3 - x)/3x ÷ (x - 3) = (3 - x)/(3x(x - 3))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "(3 - x)/(3*x)/(x - 3)",
+       "result": "(3 - x)/(3*x*(x - 3))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "3 - x is -(x - 3)",
+      "claim": {
+       "type": "equality",
+       "lhs": "3 - x",
+       "rhs": "-(x - 3)"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "so -1/(3x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "-1/(3*x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "-1/(3*x)"
+    }
+   }
+  },
+  {
+   "id": "C4-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "(a - 2*b)^3",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "(a - 2b)(a^2 - 4ab + 4b^2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(a - 2*b)*(a^2 - 4*a*b + 4*b^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "a^3 - 4a^2 b + 4ab^2 - 2a^2 b + 8ab^2 - 8b^3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "a^3 - 4*a^2*b + 4*a*b^2 - 2*a^2*b + 8*a*b^2 - 8*b^3"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "a^3 - 6a^2 b + 12ab^2 - 8b^3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "a^3 - 6*a^2*b + 12*a*b^2 - 8*b^3"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "a^3 - 6*a^2*b + 12*a*b^2 - 8*b^3"
+    }
+   }
+  },
+  {
+   "id": "C4-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "(a - 2*b)^3",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "(a-2b)^2 = a^2-4ab+4b^2",
+      "claim": {
+       "type": "equality",
+       "lhs": "(a - 2*b)^2",
+       "rhs": "a^2 - 4*a*b + 4*b^2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "(a-2b)(a^2-4ab+4b^2) = a^3-4a^2b+4ab^2-2a^2b+8ab^2-8b^3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "(a - 2*b)*(a^2 - 4*a*b + 4*b^2)",
+       "result": "a^3 - 4*a^2*b + 4*a*b^2 - 2*a^2*b + 8*a*b^2 - 8*b^3"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= a^3-6a^2b+12ab^2-8b^3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "a^3 - 6*a^2*b + 12*a*b^2 - 8*b^3"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "a^3 - 6*a^2*b + 12*a*b^2 - 8*b^3"
+    }
+   }
+  },
+  {
+   "id": "C4-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "(a - 2*b)^3",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "a³ + 3a²(-2b) + 3a(-2b)² + (-2b)³",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "a^3 + 3*a^2*(-2*b) + 3*a*(-2*b)^2 + (-2*b)^3"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "a³ - 6a²b + 12ab² - 8b³",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "a^3 - 6*a^2*b + 12*a*b^2 - 8*b^3"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "a^3 - 6*a^2*b + 12*a*b^2 - 8*b^3"
+    }
+   }
+  },
+  {
+   "id": "C5-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "factor",
+     "expr": "8*x^3 + 27",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "(2x)^3 + 3^3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(2*x)^3 + 3^3"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "(2x + 3)(4x^2 - 6x + 9)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(2*x + 3)*(4*x^2 - 6*x + 9)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(2*x + 3)*(4*x^2 - 6*x + 9)"
+    }
+   }
+  },
+  {
+   "id": "C5-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "factor",
+     "expr": "8*x^3 + 27",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= (2x)^3+3^3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(2*x)^3 + 3^3"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= (2x+3)\\left((2x)^2-(2x)(3)+3^2\\right)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(2*x + 3)*((2*x)^2 - (2*x)*(3) + 3^2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= (2x+3)(4x^2-6x+9)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(2*x + 3)*(4*x^2 - 6*x + 9)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(2*x + 3)*(4*x^2 - 6*x + 9)"
+    }
+   }
+  },
+  {
+   "id": "C5-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "factor",
+     "expr": "8*x^3 + 27",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "sum of cubes a³ + b³ = (a + b)(a² - ab + b²)",
+      "claim": {
+       "type": "none"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "a = 2x, b = 3",
+      "claim": {
+       "type": "none"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "(2x + 3)(4x² - 6x + 9)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(2*x + 3)*(4*x^2 - 6*x + 9)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(2*x + 3)*(4*x^2 - 6*x + 9)"
+    }
+   }
+  },
+  {
+   "id": "C6-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "2*log(x) - (1/2)*log(y) + 3*log(z)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "ln(x^2) - ln(y^(1/2)) + ln(z^3)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "log(x^2) - log(y^(1/2)) + log(z^3)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "ln(x^2 z^3 / sqrt(y))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "log((x^2*z^3)/sqrt(y))"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "log((x^2*z^3)/sqrt(y))"
+    }
+   }
+  },
+  {
+   "id": "C6-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "2*log(x) - (1/2)*log(y) + 3*log(z)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= \\ln x^2-\\ln\\sqrt{y}+\\ln z^3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "log(x^2) - log(sqrt(y)) + log(z^3)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\ln\\frac{x^2}{\\sqrt y}+\\ln z^3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "log((x^2)/(sqrt(y))) + log(z^3)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= \\ln\\frac{x^2z^3}{\\sqrt y}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "log((x^2*z^3)/(sqrt(y)))"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "log((x^2*z^3)/(sqrt(y)))"
+    }
+   }
+  },
+  {
+   "id": "C6-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "2*log(x) - (1/2)*log(y) + 3*log(z)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "lnx² - ln√y + lnz³",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "log(x^2) - log(sqrt(y)) + log(z^3)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "ln(x²z³/√y)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "log((x^2*z^3)/sqrt(y))"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "log((x^2*z^3)/sqrt(y))"
+    }
+   }
+  },
+  {
+   "id": "C7-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "log(27, 9)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= log_3(27)/log_3(9)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "log(27, 3)/log(9, 3)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= 3/2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "3/2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "3/2"
+    }
+   }
+  },
+  {
+   "id": "C7-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "log(27, 9)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\frac{\\log_3 27}{\\log_3 9}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(log(27, 3))/(log(9, 3))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\frac{3}{2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(3)/(2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(3)/(2)"
+    }
+   }
+  },
+  {
+   "id": "C7-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "log(27, 9)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "change of base: ln 27 / ln 9",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "log(27)/log(9)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "3 ln 3 / 2 ln 3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(3*log(3))/(2*log(3))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "3/2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "3/2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "3/2"
+    }
+   }
+  },
+  {
+   "id": "C8-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "tan(15*pi/180)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "tan(45° - 30°) = (tan 45° - tan 30°)/(1 + tan 45° tan 30°)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "tan(45*pi/180 - 30*pi/180)",
+       "result": "(tan(45*pi/180) - tan(30*pi/180))/(1 + tan(45*pi/180)*tan(30*pi/180))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= (1 - 1/sqrt(3))/(1 + 1/sqrt(3))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(1 - 1/sqrt(3))/(1 + 1/sqrt(3))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= (sqrt(3) - 1)/(sqrt(3) + 1)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(sqrt(3) - 1)/(sqrt(3) + 1)"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "= (4 - 2 sqrt(3))/2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "result": "(4 - 2*sqrt(3))/2"
+      }
+     },
+     {
+      "index": 5,
+      "verbatim": "= 2 - sqrt(3)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 4,
+       "result": "2 - sqrt(3)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2 - sqrt(3)"
+    }
+   }
+  },
+  {
+   "id": "C8-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "tan(pi/12)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\tan\\left(\\frac{\\pi}{4}-\\frac{\\pi}{6}\\right)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "tan(pi/4 - pi/6)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\frac{1-\\frac{\\sqrt3}{3}}{1+\\frac{\\sqrt3}{3}}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(1 - (sqrt(3))/(3))/(1 + (sqrt(3))/(3))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= \\frac{3-\\sqrt3}{3+\\sqrt3}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(3 - sqrt(3))/(3 + sqrt(3))"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "= 2-\\sqrt3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "result": "2 - sqrt(3)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2 - sqrt(3)"
+    }
+   }
+  },
+  {
+   "id": "C8-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "tan(15*pi/180)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "15 = 45 - 30",
+      "claim": {
+       "type": "equality",
+       "lhs": "15",
+       "rhs": "45 - 30"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "(1 - √3/3)/(1 + √3/3)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(1 - sqrt(3)/3)/(1 + sqrt(3)/3)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "(3 - √3)/(3 + √3)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(3 - sqrt(3))/(3 + sqrt(3))"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "(3 - √3)²/6 = (12 - 6√3)/6",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "lhs": "(3 - sqrt(3))^2/6",
+       "result": "(3 - sqrt(3))^2/6"
+      }
+     },
+     {
+      "index": 5,
+      "verbatim": "(3 - √3)²/6 = (12 - 6√3)/6",
+      "claim": {
+       "type": "rewrite",
+       "basis": 4,
+       "result": "(12 - 6*sqrt(3))/6"
+      }
+     },
+     {
+      "index": 6,
+      "verbatim": "2 - √3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 5,
+       "result": "2 - sqrt(3)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2 - sqrt(3)"
+    }
+   }
+  },
+  {
+   "id": "C9-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "sin(2*x)/(1 + cos(2*x))",
+     "rhs": "tan(x)",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "LHS = 2 sin x cos x/(1 + 2cos^2 x - 1)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(2*sin(x)*cos(x))/(1 + 2*cos(x)^2 - 1)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= 2 sin x cos x/(2 cos^2 x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(2*sin(x)*cos(x))/(2*cos(x)^2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= sin x/cos x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "sin(x)/cos(x)"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "= tan x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "result": "tan(x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "tan(x)"
+    }
+   }
+  },
+  {
+   "id": "C9-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "sin(2*x)/(1 + cos(2*x))",
+     "rhs": "tan(x)",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\frac{\\sin 2x}{1+\\cos 2x} = \\frac{2\\sin x\\cos x}{2\\cos^2 x}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "sin(2*x)/(1 + cos(2*x))",
+       "result": "(2*sin(x)*cos(x))/(2*cos(x)^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\frac{\\sin x}{\\cos x} = \\tan x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "sin(x)/cos(x)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= \\frac{\\sin x}{\\cos x} = \\tan x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "tan(x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "tan(x)"
+    }
+   }
+  },
+  {
+   "id": "C9-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "sin(2*x)/(1 + cos(2*x))",
+     "rhs": "tan(x)",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "sin2x = 2sinxcosx",
+      "claim": {
+       "type": "equality",
+       "lhs": "sin(2*x)",
+       "rhs": "2*sin(x)*cos(x)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "1 + cos2x = 2cos²x",
+      "claim": {
+       "type": "equality",
+       "lhs": "1 + cos(2*x)",
+       "rhs": "2*cos(x)^2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "2sinxcosx / 2cos²x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(2*sin(x)*cos(x))/(2*cos(x)^2)"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "sinx/cosx = tanx",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "lhs": "sin(x)/cos(x)",
+       "result": "sin(x)/cos(x)"
+      }
+     },
+     {
+      "index": 5,
+      "verbatim": "sinx/cosx = tanx",
+      "claim": {
+       "type": "rewrite",
+       "basis": 4,
+       "result": "tan(x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "tan(x)"
+    }
+   }
+  },
+  {
+   "id": "C10-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "1/(1 - sin(x)) + 1/(1 + sin(x))",
+     "rhs": "2*sec(x)^2",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "((1 + sin x) + (1 - sin x))/((1 - sin x)(1 + sin x))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "((1 + sin(x)) + (1 - sin(x)))/((1 - sin(x))*(1 + sin(x)))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "2/(1 - sin^2 x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "2/(1 - sin(x)^2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "2/cos^2 x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "2/cos(x)^2"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "2 sec^2 x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "result": "2*sec(x)^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2*sec(x)^2"
+    }
+   }
+  },
+  {
+   "id": "C10-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "1/(1 - sin(theta)) + 1/(1 + sin(theta))",
+     "rhs": "2*sec(theta)^2",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\text{LHS}=\\frac{1+\\sin\\theta+1-\\sin\\theta}{1-\\sin^2\\theta}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(1 + sin(theta) + 1 - sin(theta))/(1 - sin(theta)^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "=\\frac{2}{\\cos^2\\theta}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "2/(cos(theta)^2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "=2\\sec^2\\theta=\\text{RHS}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "2*sec(theta)^2"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "=2\\sec^2\\theta=\\text{RHS}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "result": "2*sec(theta)^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2*sec(theta)^2"
+    }
+   }
+  },
+  {
+   "id": "C10-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "1/(1 - sin(A)) + 1/(1 + sin(A))",
+     "rhs": "2*sec(A)^2",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "common denominator 1 - sin²A",
+      "claim": {
+       "type": "none"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "2/(1 - sin²A)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "2/(1 - sin(A)^2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "1 - sin²A = cos²A",
+      "claim": {
+       "type": "equality",
+       "lhs": "1 - sin(A)^2",
+       "rhs": "cos(A)^2"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "2/cos²A = 2sec²A done",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "lhs": "2/cos(A)^2",
+       "result": "2/cos(A)^2"
+      }
+     },
+     {
+      "index": 5,
+      "verbatim": "2/cos²A = 2sec²A done",
+      "claim": {
+       "type": "rewrite",
+       "basis": 4,
+       "result": "2*sec(A)^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2*sec(A)^2"
+    }
+   }
+  },
+  {
+   "id": "C11-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "exp(2*log(x) + log(3))",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= e^(ln x^2) * e^(ln 3)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "exp(log(x^2))*exp(log(3))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= 3x^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "3*x^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "3*x^2"
+    }
+   }
+  },
+  {
+   "id": "C11-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "exp(2*log(x) + log(3))",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= e^{\\ln x^2}\\cdot e^{\\ln 3}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "exp(log(x^2))*exp(log(3))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= x^2\\cdot 3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "x^2*3"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= 3x^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "3*x^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "3*x^2"
+    }
+   }
+  },
+  {
+   "id": "C11-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "exp(2*log(x) + log(3))",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "2lnx + ln3 = ln(3x²)",
+      "claim": {
+       "type": "equality",
+       "lhs": "2*log(x) + log(3)",
+       "rhs": "log(3*x^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "e^ln(3x²) = 3x²",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "exp(log(3*x^2))",
+       "result": "3*x^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "3*x^2"
+    }
+   }
+  },
+  {
+   "id": "C12-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(16*x^8)^(3/4)/x^2",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "16^(3/4) x^6 / x^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(16^(3/4)*x^6)/x^2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "8x^6/x^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(8*x^6)/x^2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "8x^4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "8*x^4"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "8*x^4"
+    }
+   }
+  },
+  {
+   "id": "C12-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "((16*x^8)^(3/4))/(x^2)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\frac{16^{3/4}x^{6}}{x^2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(16^(3/4)*x^6)/(x^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "\\frac{(\\sqrt[4]{16})^3x^6}{x^2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "((nthRoot(16, 4))^3*x^6)/(x^2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "8x^4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "8*x^4"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "8*x^4"
+    }
+   }
+  },
+  {
+   "id": "C12-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(16*x^8)^(3/4)/x^2",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "16^¾ = 8",
+      "claim": {
+       "type": "equality",
+       "lhs": "16^(3/4)",
+       "rhs": "8"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "8x⁶ ÷ x²",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(8*x^6)/x^2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "8x⁴",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "8*x^4"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "8*x^4"
+    }
+   }
+  },
+  {
+   "id": "C13-a",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "sec(x)^2 - 1",
+     "rhs": "sin(x)^2*sec(x)^2",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "LHS = tan^2 x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "tan(x)^2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "RHS = sin^2 x / cos^2 x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "sin(x)^2/cos(x)^2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "RHS = tan^2 x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "tan(x)^2"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "LHS = RHS",
+      "claim": {
+       "type": "none"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "tan(x)^2"
+    }
+   }
+  },
+  {
+   "id": "C13-b",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "sec(x)^2 - 1",
+     "rhs": "sin(x)^2*sec(x)^2",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\text{RHS}=\\sin^2x\\cdot\\frac{1}{\\cos^2x}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "sin(x)^2*(1)/(cos(x)^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "=\\tan^2x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "tan(x)^2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "=\\sec^2x-1=\\text{LHS}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "sec(x)^2 - 1"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "=\\sec^2x-1=\\text{LHS}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "result": "sec(x)^2 - 1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "sec(x)^2 - 1"
+    }
+   }
+  },
+  {
+   "id": "C13-c",
+   "want": "correct",
+   "final": "correct",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "sec(x)^2 - 1",
+     "rhs": "sin(x)^2*sec(x)^2",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "left side: sec²x - 1 = tan²x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "tan(x)^2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "right side: sin²x sec²x = sin²x/cos²x = tan²x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "sin(x)^2*sec(x)^2",
+       "result": "sin(x)^2/cos(x)^2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "right side: sin²x sec²x = sin²x/cos²x = tan²x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "tan(x)^2"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "same",
+      "claim": {
+       "type": "none"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "tan(x)^2"
+    }
+   }
+  },
+  {
+   "id": "E1-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^2 + 3*x + 2)/(x^2 + 2*x)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "(x+1)(x+2)/(x(x+2))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "((x + 1)*(x + 2))/(x*(x + 2))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "(x+1)/x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(x + 1)/x"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "1"
+    }
+   }
+  },
+  {
+   "id": "E1-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^2 + 3*x + 2)/(x^2 + 2*x)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= \\frac{(x+1)(x+2)}{x(x+2)}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "((x + 1)*(x + 2))/(x*(x + 2))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\frac{x+1}{x}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(x + 1)/x"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= 1+1 = 2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "1 + 1"
+      }
+     },
+     {
+      "index": 4,
+      "verbatim": "= 1+1 = 2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 3,
+       "result": "2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2"
+    }
+   }
+  },
+  {
+   "id": "E1-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^2 + 3*x + 2)/(x^2 + 2*x)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "(x + 1)(x + 2) / x(x + 2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "((x + 1)*(x + 2))/(x*(x + 2))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "(x + 1)/x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(x + 1)/x"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "cancel the x: 1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "1"
+    }
+   }
+  },
+  {
+   "id": "E2-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "3/(x - 2) - 2/(x + 1)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= (3(x + 1) - 2(x - 2))/((x - 2)(x + 1))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(3*(x + 1) - 2*(x - 2))/((x - 2)*(x + 1))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= (3x + 3 - 2x - 4)/((x - 2)(x + 1))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(3*x + 3 - 2*x - 4)/((x - 2)*(x + 1))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= (x - 1)/((x - 2)(x + 1))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(x - 1)/((x - 2)*(x + 1))"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(x - 1)/((x - 2)*(x + 1))"
+    }
+   }
+  },
+  {
+   "id": "E2-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(3)/(x - 2) - (2)/(x + 1)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\frac{3(x+1)-2(x-2)}{(x-2)(x+1)}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(3*(x + 1) - 2*(x - 2))/((x - 2)*(x + 1))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "\\frac{3x+3-2x-4}{(x-2)(x+1)}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(3*x + 3 - 2*x - 4)/((x - 2)*(x + 1))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "\\frac{x-1}{(x-2)(x+1)}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(x - 1)/((x - 2)*(x + 1))"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(x - 1)/((x - 2)*(x + 1))"
+    }
+   }
+  },
+  {
+   "id": "E2-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "3/(x - 2) - 2/(x + 1)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "[3(x + 1) - 2(x - 2)] / (x - 2)(x + 1)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(3*(x + 1) - 2*(x - 2))/((x - 2)*(x + 1))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "[3x + 3 - 2x - 4] / (x - 2)(x + 1)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(3*x + 3 - 2*x - 4)/((x - 2)*(x + 1))"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "(x - 1) / (x - 2)(x + 1)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(x - 1)/((x - 2)*(x + 1))"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(x - 1)/((x - 2)*(x + 1))"
+    }
+   }
+  },
+  {
+   "id": "E3-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "(3*x + 2*y)^2 - (x - y)^2",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "9x^2 + 12xy + 4y^2 - x^2 + 2xy + y^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "9*x^2 + 12*x*y + 4*y^2 - x^2 + 2*x*y + y^2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "8x^2 + 14xy + 5y^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "8*x^2 + 14*x*y + 5*y^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "8*x^2 + 14*x*y + 5*y^2"
+    }
+   }
+  },
+  {
+   "id": "E3-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "(3*x + 2*y)^2 - (x - y)^2",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= 9x^2+12xy+4y^2-x^2-2xy+y^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "9*x^2 + 12*x*y + 4*y^2 - x^2 - 2*x*y + y^2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= 8x^2+10xy+5y^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "8*x^2 + 10*x*y + 5*y^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "8*x^2 + 10*x*y + 5*y^2"
+    }
+   }
+  },
+  {
+   "id": "E3-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "(3*x + 2*y)^2 - (x - y)^2",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "9x² + 4y² - (x² - 2xy + y²)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "9*x^2 + 4*y^2 - (x^2 - 2*x*y + y^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "8x² + 2xy + 3y²",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "8*x^2 + 2*x*y + 3*y^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "8*x^2 + 2*x*y + 3*y^2"
+    }
+   }
+  },
+  {
+   "id": "E4-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "factor",
+     "expr": "12*x^2 - 5*x - 2",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "12x^2 - 8x + 3x - 2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "12*x^2 - 8*x + 3*x - 2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "4x(3x - 2) + 1(3x - 2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "4*x*(3*x - 2) + 1*(3*x - 2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "(4x - 1)(3x - 2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(4*x - 1)*(3*x - 2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(4*x - 1)*(3*x - 2)"
+    }
+   }
+  },
+  {
+   "id": "E4-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "factor",
+     "expr": "12*x^2 - 5*x - 2",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "12x^2-8x+3x-2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "12*x^2 - 8*x + 3*x - 2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "4x(3x-2)+(3x-2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "4*x*(3*x - 2) + (3*x - 2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "4x(3x-2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "4*x*(3*x - 2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "4*x*(3*x - 2)"
+    }
+   }
+  },
+  {
+   "id": "E4-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "factor",
+     "expr": "12*x^2 - 5*x - 2",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "12x² + 3x - 8x - 2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "12*x^2 + 3*x - 8*x - 2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "3x(4x + 1) - 2(4x + 1)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "3*x*(4*x + 1) - 2*(4*x + 1)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "(3x + 2)(4x + 1)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(3*x + 2)*(4*x + 1)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(3*x + 2)*(4*x + 1)"
+    }
+   }
+  },
+  {
+   "id": "E5-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^(-2)*y^3)^(-2)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "x^-4 y^1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "x^(-4)*y^1"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "y/x^4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "y/x^4"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "y/x^4"
+    }
+   }
+  },
+  {
+   "id": "E5-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^(-2)*y^3)^(-2)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= x^{4}y^{6}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "x^4*y^6"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= (x^2y^3)^2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(x^2*y^3)^2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(x^2*y^3)^2"
+    }
+   }
+  },
+  {
+   "id": "E5-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "(x^(-2)*y^3)^(-2)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "x⁴y³",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "x^4*y^3"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "that is the answer",
+      "claim": {
+       "type": "none"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "x^4*y^3"
+    }
+   }
+  },
+  {
+   "id": "E6-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "log(x^2 + 4*x, 2) - log(x, 2)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "log_2((x^2 + 4x)/x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "log((x^2 + 4*x)/x, 2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "log_2(x + 4)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "log(x + 4, 2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "log_2(x) + 2",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "log(x, 2) + 2"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "log(x, 2) + 2"
+    }
+   }
+  },
+  {
+   "id": "E6-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "log(x^2 + 4*x, 2) - log(x, 2)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= \\log_2\\frac{x^2+4x}{x}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "log((x^2 + 4*x)/(x), 2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\log_2(x+4)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "log(x + 4, 2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= \\log_2 x+\\log_2 4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "log(x, 2) + log(4, 2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "log(x, 2) + log(4, 2)"
+    }
+   }
+  },
+  {
+   "id": "E6-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "log(x^2 + 4*x, 2) - log(x, 2)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "log₂ of (x² + 4x)/x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "log((x^2 + 4*x)/x, 2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "log₂(x + 4)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "log(x + 4, 2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "log₂x · log₂4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "log(x, 2)*log(4, 2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "log(x, 2)*log(4, 2)"
+    }
+   }
+  },
+  {
+   "id": "E7-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "sin(7*pi/6) + cos(5*pi/3)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "sin(7π/6) = -1/2",
+      "claim": {
+       "type": "equality",
+       "lhs": "sin(7*pi/6)",
+       "rhs": "-1/2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "cos(5π/3) = -1/2",
+      "claim": {
+       "type": "equality",
+       "lhs": "cos(5*pi/3)",
+       "rhs": "-1/2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "-1/2 + (-1/2) = -1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "-1/2 + (-1/2)",
+       "result": "-1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "-1"
+    }
+   }
+  },
+  {
+   "id": "E7-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "sin(7*pi/6) + cos(5*pi/3)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= -\\frac12+\\cos\\frac{5\\pi}{3}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "-(1)/(2) + cos(5*pi/3)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= -\\frac12+\\frac{\\sqrt3}{2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "-(1)/(2) + (sqrt(3))/(2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= \\frac{\\sqrt3-1}{2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(sqrt(3) - 1)/(2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(sqrt(3) - 1)/(2)"
+    }
+   }
+  },
+  {
+   "id": "E7-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [
+    3
+   ],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "sin(210*pi/180) + cos(300*pi/180)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "sin 210° = -½",
+      "claim": {
+       "type": "equality",
+       "lhs": "sin(210*pi/180)",
+       "rhs": "-1/2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "cos 300° = -½",
+      "claim": {
+       "type": "equality",
+       "lhs": "cos(300*pi/180)",
+       "rhs": "-1/2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "total = -1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "-1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "-1"
+    }
+   }
+  },
+  {
+   "id": "E8-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "cos(105*pi/180)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "cos(60° + 45°) = cos 60° cos 45° + sin 60° sin 45°",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "cos((60 + 45)*pi/180)",
+       "result": "cos(60*pi/180)*cos(45*pi/180) + sin(60*pi/180)*sin(45*pi/180)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= (1/2)(sqrt(2)/2) + (sqrt(3)/2)(sqrt(2)/2)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(1/2)*(sqrt(2)/2) + (sqrt(3)/2)*(sqrt(2)/2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= (sqrt(2) + sqrt(6))/4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(sqrt(2) + sqrt(6))/4"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(sqrt(2) + sqrt(6))/4"
+    }
+   }
+  },
+  {
+   "id": "E8-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "cos(105*pi/180)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\cos(60^\\circ+45^\\circ)=\\cos60^\\circ+\\cos45^\\circ",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "cos(60*pi/180) + cos(45*pi/180)",
+       "lhs": "cos(60*pi/180 + 45*pi/180)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "=\\frac12+\\frac{\\sqrt2}{2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(1)/(2) + (sqrt(2))/(2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "=\\frac{1+\\sqrt2}{2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(1 + sqrt(2))/(2)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(1 + sqrt(2))/(2)"
+    }
+   }
+  },
+  {
+   "id": "E8-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "cos(105*pi/180)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "cos(60 + 45) = cos60cos45 + sin60sin45",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "lhs": "cos((60 + 45)*pi/180)",
+       "result": "cos(60*pi/180)*cos(45*pi/180) + sin(60*pi/180)*sin(45*pi/180)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "√2/4 + √6/4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "sqrt(2)/4 + sqrt(6)/4"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "(√2 + √6)/4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "(sqrt(2) + sqrt(6))/4"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(sqrt(2) + sqrt(6))/4"
+    }
+   }
+  },
+  {
+   "id": "E9-a",
+   "want": "unverified",
+   "final": "unverified",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "(sin(x) + cos(x))^2",
+     "rhs": "1 + sin(2*x)",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= sin^2 x + cos^2 x + sin x cos x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "sin(x)^2 + cos(x)^2 + sin(x)*cos(x)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= 1 + sin x cos x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "1 + sin(x)*cos(x)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= 1 + sin 2x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "1 + sin(2*x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "1 + sin(2*x)"
+    }
+   }
+  },
+  {
+   "id": "E9-b",
+   "want": "unverified",
+   "final": "unverified",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "(sin(x) + cos(x))^2",
+     "rhs": "1 + sin(2*x)",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "\\text{LHS}=\\sin^2x+\\sin x\\cos x+\\cos^2x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "sin(x)^2 + sin(x)*cos(x) + cos(x)^2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "=1+\\sin x\\cos x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "1 + sin(x)*cos(x)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "=1+\\sin 2x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "1 + sin(2*x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "1 + sin(2*x)"
+    }
+   }
+  },
+  {
+   "id": "E9-c",
+   "want": "unverified",
+   "final": "unverified",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "identity",
+     "expr": null,
+     "lhs": "(sin(x) + cos(x))^2",
+     "rhs": "1 + sin(2*x)",
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "sin²x + cos²x + sinxcosx",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "sin(x)^2 + cos(x)^2 + sin(x)*cos(x)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "1 + sinxcosx",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "1 + sin(x)*cos(x)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "1 + sin2x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "1 + sin(2*x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "1 + sin(2*x)"
+    }
+   }
+  },
+  {
+   "id": "E10-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "sqrt(4*x^2 + 36)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "sqrt(4(x^2 + 9))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "sqrt(4*(x^2 + 9))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "2 sqrt(x^2 + 9)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "2*sqrt(x^2 + 9)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "2(x + 3)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "2*(x + 3)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2*(x + 3)"
+    }
+   }
+  },
+  {
+   "id": "E10-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "sqrt(4*x^2 + 36)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= \\sqrt{4(x^2+9)}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "sqrt(4*(x^2 + 9))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= 2\\sqrt{x^2+9}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "2*sqrt(x^2 + 9)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= 2x+3",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "2*x + 3"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2*x + 3"
+    }
+   }
+  },
+  {
+   "id": "E10-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "sqrt(4*x^2 + 36)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "√4 · √(x² + 9)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "sqrt(4)*sqrt(x^2 + 9)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "2√(x² + 9)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "2*sqrt(x^2 + 9)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "2(x + 3)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "2*(x + 3)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "2*(x + 3)"
+    }
+   }
+  },
+  {
+   "id": "E11-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "8^(-2/3)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= -(8^(2/3))",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "-(8^(2/3))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= -4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "-4"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "-4"
+    }
+   }
+  },
+  {
+   "id": "E11-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "8^(-2/3)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= \\frac{1}{8^{3/2}}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(1)/(8^(3/2))"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\frac{1}{16\\sqrt2}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "(1)/(16*sqrt(2))"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(1)/(16*sqrt(2))"
+    }
+   }
+  },
+  {
+   "id": "E11-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "evaluate",
+     "expr": "8^(-2/3)",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "-(∛8)²",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "-(cbrt(8))^2"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "-4",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "-4"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "-4"
+    }
+   }
+  },
+  {
+   "id": "E12-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "sin(x)^4 - cos(x)^4",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "(sin^2 x - cos^2 x)(sin^2 x + cos^2 x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(sin(x)^2 - cos(x)^2)*(sin(x)^2 + cos(x)^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "sin^2 x - cos^2 x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "sin(x)^2 - cos(x)^2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "cos 2x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "cos(2*x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "cos(2*x)"
+    }
+   }
+  },
+  {
+   "id": "E12-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "sin(x)^4 - cos(x)^4",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= (\\sin^2x-\\cos^2x)(\\sin^2x+\\cos^2x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(sin(x)^2 - cos(x)^2)*(sin(x)^2 + cos(x)^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "= \\sin^2x-\\cos^2x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "sin(x)^2 - cos(x)^2"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "= -1",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "-1"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "-1"
+    }
+   }
+  },
+  {
+   "id": "E12-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "simplify",
+     "expr": "sin(x)^4 - cos(x)^4",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "(sin²x + cos²x)(sin²x - cos²x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(sin(x)^2 + cos(x)^2)*(sin(x)^2 - cos(x)^2)"
+      }
+     },
+     {
+      "index": 2,
+      "verbatim": "1 · (sin²x - cos²x)",
+      "claim": {
+       "type": "rewrite",
+       "basis": 1,
+       "result": "1*(sin(x)^2 - cos(x)^2)"
+      }
+     },
+     {
+      "index": 3,
+      "verbatim": "cos2x",
+      "claim": {
+       "type": "rewrite",
+       "basis": 2,
+       "result": "cos(2*x)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "cos(2*x)"
+    }
+   }
+  },
+  {
+   "id": "E13-a",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "log(x^3/(y*z))",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "3 ln x - ln y + ln z",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "3*log(x) - log(y) + log(z)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "3*log(x) - log(y) + log(z)"
+    }
+   }
+  },
+  {
+   "id": "E13-b",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "log((x^3)/(y*z))",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "= \\frac{3\\ln x}{\\ln y+\\ln z}",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "(3*log(x))/(log(y) + log(z))"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "(3*log(x))/(log(y) + log(z))"
+    }
+   }
+  },
+  {
+   "id": "E13-c",
+   "want": "incorrect",
+   "final": "incorrect",
+   "false_flags": [],
+   "missed": [],
+   "silent": [],
+   "parsed": {
+    "problem": {
+     "kind": "expand",
+     "expr": "log((x^3)/(y*z))",
+     "lhs": null,
+     "rhs": null,
+     "positive": []
+    },
+    "steps": [
+     {
+      "index": 1,
+      "verbatim": "3lnx - lny · lnz",
+      "claim": {
+       "type": "rewrite",
+       "basis": 0,
+       "result": "3*log(x) - log(y)*log(z)"
+      }
+     }
+    ],
+    "final_answer": {
+     "result": "3*log(x) - log(y)*log(z)"
+    }
+   }
+  }
+ ]
+}
