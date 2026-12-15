@@ -44,6 +44,8 @@ export type CheckData = {
   steps: CheckStep[];
   final: {
     verdict: FinalVerdict;
+    // The working stops before a final answer, so there is none to mark.
+    open?: { reason: 'no_answer' | 'integral_left' | 'not_solved' | 'lower_order'; line: number | null } | null;
     as_transcribed: string | null;
     latex: string | null;
     expectation: Expectation | null;
@@ -97,6 +99,13 @@ export const PROPOSED = {
   skippedLine: 'Ergo didn’t read this line, so it wasn’t judged right or wrong.',
   finalUnverified: 'Ergo couldn’t compare this answer with the problem. It wasn’t judged right or wrong.',
   oneLineChecked: 'This line was checked against the problem.',
+} as const;
+
+// Working that stops before a final answer. One message for every case, so it
+// holds for any topic (founder, 2026-12-15).
+export const OPEN = {
+  pill: 'No final answer yet',
+  text: 'Your working stops before a final answer, so there’s nothing to mark yet.',
 } as const;
 
 // ── Lines ───────────────────────────────────────────────────────────────────
@@ -239,7 +248,8 @@ export const problemMeta = (check: CheckData) => {
 };
 
 export function finalAnswer(check: CheckData): { pill: Pill; explanation: Part[] } {
-  const { verdict, expectation } = check.final;
+  const { verdict, expectation, open } = check.final;
+  if (open) return { pill: { tone: 'zinc', label: OPEN.pill }, explanation: [OPEN.text] };
   if (verdict === 'correct') {
     const integral = check.problem.kind === 'antiderivative' || check.problem.kind === 'definite_integral';
     return { pill: { tone: 'emerald', label: LOCKED.correct }, explanation: [integral ? 'It equals the value of the problem’s integral.' : 'It equals the derivative.'] };

@@ -127,11 +127,13 @@ export default function CheckResult({ check }: { check: CheckData }) {
             <h2 className={LABEL}>Final answer</h2>
             <StatePill pill={final.pill} />
           </div>
-          <div className={`${MATH_ROW} text-[18px] text-zinc-50 sm:text-[20px]`}>
-            {check.final.latex ? <InlineTex tex={check.final.latex} /> : check.final.as_transcribed}
-          </div>
+          {!check.final.open && (
+            <div className={`${MATH_ROW} text-[18px] text-zinc-50 sm:text-[20px]`}>
+              {check.final.latex ? <InlineTex tex={check.final.latex} /> : check.final.as_transcribed}
+            </div>
+          )}
           {finalEvidence && <p className={`${MONO} text-[12.5px] leading-[1.8] text-zinc-400 [overflow-wrap:anywhere]`}>{finalEvidence}</p>}
-          <p className="text-[12.5px] text-[#8b8b94]">{LOCKED.againstProblem}</p>
+          <p className="text-[12.5px] text-[#8b8b94]">{check.final.open ? <RichText parts={final.explanation} /> : LOCKED.againstProblem}</p>
         </div>
       </TypedToggle>
     </div>

@@ -2353,6 +2353,27 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
     frontend/src/app/BatchUpsell.tsx; signed-out visitors are sent to sign in
     first. The batch window and the requirePro gate are unchanged.
 
+🔲 Open endings and misread integrals in check mode (v5.3.2-open-ending) —
+   built; not pushed
+  - The transcriber always fills in a final answer. Loose notes with no answer
+    were called "Incorrect", and working that stopped at an integral was once
+    called "Correct" because the model finished it itself (real model run,
+    2026-12-15). openEnding() in backend/check/run.js reads the student's own
+    lines and, when they stop before an answer, replaces any final verdict with
+    "No final answer yet". It never touches a line verdict.
+  - Reasons: no_answer, integral_left, not_solved, lower_order. Stored in
+    checker.open; the final_verdict column holds couldnt_verify (no migration).
+    Checks stored earlier are unchanged.
+  - One message for every case, "Your working stops before a final answer, so
+    there's nothing to mark yet." (founder, 2026-12-15: general, not case by case).
+  - withholdMisread() (run.js): a product or quotient of integrals, a nested
+    integral, or x·∫ doesn't fit the claim format, and was transcribed as a
+    different expression. The claim is withheld before the checker runs, so that
+    line and any line compared with it are unverifiable, never flagged. The
+    stored transcription keeps what the model wrote. The final answer is still
+    checked against the problem.
+  - Frozen prompt and checker untouched, so the spike sets were not re-run.
+
 🔲 Phase 6 — remaining deployment/monetization items (not in Phase 6b's scope)
   - Production Supabase Auth redirect URL — still proposed, not applied
     (tracked in Open Items, Phase 6a §4).
@@ -4139,7 +4160,7 @@ Current kinds:
   billing.quota_daily_reached ✅ instrumented (/solve — free-tier 15/day hit)
   billing.quota_monthly_reached ✅ instrumented (/solve — free-tier 120/month hit)
 - Check (check mode): all ✅ instrumented (backend/check/routes.js), none frontend-emittable.
-  Payloads carry problem kind, line and verdict counts, final verdict, timings, stop_reason and
+  Payloads carry problem kind, line and verdict counts, final verdict, open ending, timings, stop_reason and
   failure reason, never problem or working text.
   check.completed (POST /check produced verdicts)
   check.failed (no verdicts: truncated, unreadable_transcription, no_lines_read, model_error,
@@ -4388,8 +4409,17 @@ Prints recent events with aggregations by kind and severity.
 - [CLOSED — 2026-12-15] Production events land in Supabase: the founder ran the
   check.* events query after a live check and reported it worked. The 30-day
   conversion-data clock starts here.
+- [CLOSED — v5.3.2] False flag found 2026-12-15: A product of two integrals
+  ("= ∫ x dx * ∫ e^x dx") has no claim type, so the transcriber writes it as a
+  sum. The first line is rightly flagged, but against the wrong expression, and
+  the next line, which follows validly from it, is flagged too. A flag on a
+  correct line is a reopen trigger under §6 rule 8. Reproduced twice on a
+  made-up attempt. Fixed outside the frozen files by withholdMisread(). Keep
+  watching for other notation the claim format can't hold.
 - [OPEN — design, founder request 2026-12-15] Check input redesign and photo
-  input. The student submits a photo of their working. The problem is read from
+  input. Decisions locked in STRATEGIC_DECISIONS.md ("Check input, photos and
+  unfinished work"); mockup:
+  https://claude.ai/artifact/H3ia8vB4if76VEGkuikHHJ. Not built. The student submits a photo of their working. The problem is read from
   the photo where it is written there, inferred from the working where it isn't
   (shown with a confirm or edit control), and asked for when neither works. The
   input also has to read as part of the workspace, not a box in the middle of

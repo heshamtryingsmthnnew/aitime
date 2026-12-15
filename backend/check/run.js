@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Worker } = require('worker_threads');
+const { math } = require('./claims_v2');
 
 const CHECKABLE_KINDS = ['derivative', 'antiderivative', 'definite_integral', 'implicit_derivative'];
 const CHECKER_TIMEOUT_MS = 20 * 1000;
@@ -80,6 +81,66 @@ function runChecker(parsed, lineOfStep, timeoutMs = CHECKER_TIMEOUT_MS) {
   });
 }
 
+// ── Lines the claim format can't hold ───────────────────────────────────────
+// A claim lists the integrals still left as a sum of number × integral. A
+// product of two integrals, an integral inside another, or x·∫ has no place in
+// it, so the transcriber writes a different expression down, and the checker
+// would then judge something the student didn't write. Such a claim is withheld:
+// its line, and any line compared with it, can't be verified.
+const INTEGRAL_SIGN = /∫|\\int(?![a-z])|\bint(?:egral)?\b/i;
+
+function multipliesIntegrals(text) {
+  const plain = String(text ?? '').replace(/\\(?:cdot|times)(?![a-z])/g, '*');
+  return plain.split('=').some((side) => {
+    const parts = side.split(new RegExp(INTEGRAL_SIGN.source, 'gi'));
+    // What joins two integrals: everything after the first one's dx.
+    return parts.slice(1, -1).some((p) => !/[+\-−–,;]/.test(p.replace(/^[\s\S]*d\s*[a-z]/i, '')));
+  });
+}
+
+const CONSTANT = /^(?:pi|e)$/;
+function variesWithX(coef) {
+  try {
+    return math.parse(String(coef ?? '1')).filter((n, path) => n.isSymbolNode && path !== 'fn' && !CONSTANT.test(n.name)).length > 0;
+  } catch { return false; } // the checker refuses it by itself
+}
+
+function withholdMisread(parsed) {
+  const misread = (s) => s && s.claim && !['none', 'parts_setup', 'substitution_setup'].includes(s.claim.type)
+    && (multipliesIntegrals(s.verbatim) || (Array.isArray(s.claim.remaining) && s.claim.remaining.some((r) => variesWithX(r && r.coef))));
+  return { ...parsed, steps: parsed.steps.map((s) => (misread(s) ? { ...s, claim: { type: 'unreadable', basis: s.claim.basis ?? null } } : s)) };
+}
+
+// ── Has the student given a final answer? ───────────────────────────────────
+// The transcriber always fills in a final answer, even for working that stops
+// half way, and sometimes finishes the problem itself. Neither "incorrect" nor
+// "correct" belongs on an answer the student never gave, so this reads what
+// their own lines are and says when there is nothing to mark. It can only take
+// a final verdict away, never add one.
+// -> null, or { reason, line } with the line the working stopped at.
+
+function openEnding(parsed, { steps, final }, lineOf) {
+  const at = steps.map((s, i) => ({ claim: s.claim || {}, verdict: s.verdict, text: String(s.verbatim ?? ''), line: lineOf[i] ?? null })).filter((s) => s.claim.type && s.claim.type !== 'none');
+  const last = at[at.length - 1];
+  if (!last) return { reason: 'no_answer', line: null };
+  const open = (reason) => ({ reason, line: last.line });
+  const { kind, order } = parsed.problem;
+
+  if (kind === 'antiderivative' || kind === 'definite_integral') {
+    if (last.claim.type === 'parts_setup' || last.claim.type === 'substitution_setup') return open('integral_left');
+    return INTEGRAL_SIGN.test(last.text.split('=').pop()) ? open('integral_left') : null;
+  }
+  if (kind === 'implicit_derivative') {
+    const solved = last.claim.type !== 'equation' || [last.claim.lhs, last.claim.rhs].some((side) => String(side).trim() === 'yp');
+    return solved ? null : open('not_solved');
+  }
+  const reached = Math.max(0, ...at.filter((s) => s.claim.type === 'derivative').map((s) => Number(s.claim.order) || 1));
+  if (reached > 0 && reached < (Number(order) || 1)) return open('lower_order');
+  // Only the problem's own function written out again. If that also answers the
+  // problem (e^x), it is an answer.
+  return final.verdict !== 'verified' && at.every((s) => s.claim.type === 'rewrite' && s.verdict === 'verified') ? open('no_answer') : null;
+}
+
 // ── One check ───────────────────────────────────────────────────────────────
 
 // Resolves to one of:
@@ -119,13 +180,15 @@ async function runCheck({ problem, working, buildVersion, segment, checkerTimeou
 
   let checked;
   try {
-    checked = await runChecker(parsed, lineOfStep, checkerTimeoutMs);
+    checked = await runChecker(withholdMisread(parsed), lineOfStep, checkerTimeoutMs);
   } catch (e) {
     return fail(e.reason || 'checker_error', e.message);
   }
 
   const { output, display } = checked;
   const breaks = output.steps.flatMap((s, i) => (s.verdict === 'mismatch' ? [aligned[i] ?? Math.min(s.index, lines.length)] : []));
+  const open = openEnding(parsed, output, aligned);
+  const finalVerdict = open ? 'couldnt_verify' : FINAL_VERDICTS[output.final.verdict];
   const count = (v) => output.steps.filter((s) => s.verdict === v).length;
   // Typed lines the transcription left out: shown to the student, never judged.
   const unread = lines.map((text, i) => ({ line: i + 1, text })).filter((u) => !aligned.includes(u.line));
@@ -133,7 +196,8 @@ async function runCheck({ problem, working, buildVersion, segment, checkerTimeou
     step_count: output.steps.length,
     unread_line_count: unread.length,
     verdicts: { verified: count('verified'), mismatch: count('mismatch'), unverifiable: count('unverifiable'), none: count('none') },
-    final_verdict: FINAL_VERDICTS[output.final.verdict],
+    final_verdict: finalVerdict,
+    open_ending: open ? open.reason : null,
   });
 
   return done({
@@ -143,8 +207,8 @@ async function runCheck({ problem, working, buildVersion, segment, checkerTimeou
       working_text: working,
       problem_kind: kind,
       transcription: parsed,
-      checker: { output, display, lines: { typed: lines.length, of_step: aligned, unread } },
-      final_verdict: FINAL_VERDICTS[output.final.verdict],
+      checker: { output, display, open, lines: { typed: lines.length, of_step: aligned, unread } },
+      final_verdict: finalVerdict,
       first_break_line: breaks.length ? Math.min(...breaks) : null,
       port_hashes: PORT_HASHES,
       prompt_sha256: sha256(transcriber.SYSTEM_PROMPT),
@@ -159,6 +223,7 @@ async function runCheck({ problem, working, buildVersion, segment, checkerTimeou
 // caller adds the owner-only fields (id, created_at) on owner routes.
 function renderCheck(row) {
   const { output, display, lines } = row.checker;
+  const open = row.checker.open || null; // absent on checks stored before v5.3.2
   return {
     problem: display.problem,
     lines: { typed: lines.typed, unread: lines.unread },
@@ -177,13 +242,14 @@ function renderCheck(row) {
     })),
     final: {
       verdict: row.final_verdict,
-      as_transcribed: output.final.result,
-      latex: display.final.latex,
-      expectation: display.final.expectation,
-      evidence: display.final.evidence,
+      open,
+      as_transcribed: open ? null : output.final.result,
+      latex: open ? null : display.final.latex,
+      expectation: open ? null : display.final.expectation,
+      evidence: open ? null : display.final.evidence,
     },
     first_break_line: row.first_break_line,
   };
 }
 
-module.exports = { runCheck, renderCheck, alignSteps, typedLines, normalizeText, runChecker, CHECKABLE_KINDS, PORT_HASHES, PORT_FILES };
+module.exports = { runCheck, renderCheck, alignSteps, typedLines, normalizeText, runChecker, openEnding, withholdMisread, multipliesIntegrals, CHECKABLE_KINDS, PORT_HASHES, PORT_FILES };

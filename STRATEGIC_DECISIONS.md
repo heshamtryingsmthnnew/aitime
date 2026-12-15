@@ -815,6 +815,36 @@ strictly requires, not engine breadth.
 
 ---
 
+## LOCKED — Check input, photos and unfinished work (2026-12-15)
+
+**Status:** Directions locked by founder from the mockup and the replies after
+it. New student-facing wording still needs the founder's word, string by string.
+
+- The check surface is the workspace itself: a numbered page, no box in the
+  middle. Verdicts land next to the same lines.
+- Two ways in: Photo (opens first) and Type.
+- Question from a photo: used when written there; worked out from the lines
+  when it isn't, and then always confirmed or edited by the student before the
+  check runs; asked for when neither works.
+- The student sees the lines Ergo read, and can fix them, before the check.
+- The photo is never stored and never appears on a shared check.
+- Photo reading is tested on 15–20 real handwritten photos before it ships.
+- Unfinished working gets no final verdict. Ergo says how far it is right and
+  what is left.
+- Wrong methods are named only when math.js confirms that the known wrong rule
+  gives exactly the student's line. No AI opinion on the method.
+- Work that is hard to follow: check what can be checked, say which lines
+  couldn't be followed, never guess. The wording is never harsh; "incoherent"
+  and words like it never appear to a student.
+- "Show me the next step": an aid, not the answer. One step at a time, AI
+  suggests it, math.js must confirm it before it is shown, it is labelled a
+  suggestion, and it never gives the final answer. AI still never judges the
+  student's work.
+- Build order: the unfair "Incorrect" fix, the new surface with photo input,
+  naming wrong methods, then the next-step button.
+
+---
+
 ## REVISION LOG
 
 - **Initial draft** — Logged after conversation about moving from "validated solver" to potential "workflow environment." Decided to defer all expansion decisions until post-Phase 5 conversion data exists.

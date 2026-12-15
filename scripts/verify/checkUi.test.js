@@ -106,6 +106,51 @@ const made = (problem, steps, final) => checkOf(`${problem.kind} ${problem.expr}
   skipped.lines.unread = [{ line: 3, text: '= something' }];
   same(states(skipped), ['checked', 'follows 1', 'unverified'], 'a line the transcription skipped still gets a row, with no verdict');
 
+  console.log('\nWorking that stops before a final answer');
+  const ending = ({ check }) => [check.final.verdict, check.final.open?.reason ?? null, M.finalAnswer(check).pill.label];
+  const OPEN = (reason) => ['couldnt_verify', reason, 'No final answer yet'];
+  const derivative = { kind: 'derivative', expr: 'x^2*log(x)' }, integral = { kind: 'antiderivative', expr: 'x*exp(x)' }, implicit = { kind: 'implicit_derivative', expr: null, relation: 'x^3 + y^3 - 9', dep: 'y' };
+  const setup = [['u = x, dv = e^x dx, du = dx, v = e^x', { type: 'parts_setup', basis: 0, u: 'x', dv: 'exp(x)', du: '1', v: 'exp(x)' }], ['= x e^x - ∫ e^x dx', { type: 'parts_apply', setup: 1, uv: 'x*exp(x)', remaining: [{ coef: '-1', integrand: 'exp(x)' }] }]];
+  const scattered = await made(derivative, [['product rule?', { type: 'none' }], ['so 2x ln x', { type: 'none' }]], '2*x*log(x)');
+  same([scattered.record.checker.output.final.verdict, ...ending(scattered)], ['mismatch', ...OPEN('no_answer')], 'loose notes: an answer the student never gave is not called incorrect');
+  const stuck = await made(integral, setup, 'x*exp(x)');
+  same([ending(stuck), states(stuck.check)], [OPEN('integral_left'), ['checked', 'checked']], 'stopped with an integral left: no verdict, and the lines so far still pass');
+  same(ending(await made(implicit, [["3x^2 + 3y^2 y' = 0", { type: 'equation', basis: 0, lhs: '3*x^2 + 3*y^2*yp', rhs: '0' }]], 'x^2/y^2')), OPEN('not_solved'), 'an implicit derivative not solved for dy/dx');
+  same(ending(await made({ kind: 'derivative', expr: 'x^3', order: 2 }, [["f'(x) = 3x^2", { type: 'derivative', basis: 0, order: 1, result: '3*x^2' }]], '3*x^2')), OPEN('lower_order'), 'a first derivative where the second was asked for');
+  same(ending(await made(derivative, [['f(x) = x^2 ln x', { type: 'rewrite', basis: 0, result: 'x^2*log(x)' }]], 'x^2*log(x)')), OPEN('no_answer'), 'only the problem written out again');
+  const finished = [
+    await made(integral, setup, 'x*exp(x) - exp(x)'),
+    await made(derivative, [['product rule?', { type: 'none' }]], '2*x*log(x) + x'),
+    await made(implicit, [["3x^2 + 3y^2 y' = 0", { type: 'equation', basis: 0, lhs: '3*x^2 + 3*y^2*yp', rhs: '0' }]], '-x^2/y^2'),
+  ];
+  same(finished.map((f) => [f.record.checker.output.final.verdict, f.check.final.verdict, M.finalAnswer(f.check).pill.label]), finished.map(() => ['verified', 'couldnt_verify', 'No final answer yet']), 'an answer the AI finished for the student is never called correct');
+  same(ending(await made({ kind: 'derivative', expr: 'exp(x)' }, [['e^x', { type: 'rewrite', basis: 0, result: 'exp(x)' }]], 'exp(x)')).slice(0, 2), ['correct', null], 'e^x, its own derivative, still counts as an answer');
+  const wrong = [
+    await made(derivative, [["f'(x) = 2", { type: 'derivative', basis: 0, order: 1, result: '2' }]], '2'),
+    await made(derivative, [['2x ln x', { type: 'rewrite', basis: 0, result: '2*x*log(x)' }]], '2*x*log(x)'),
+    await made(integral, [...setup, ['= x e^x + e^x + C', { type: 'antiderivative', basis: 2, result: 'x*exp(x) + exp(x)' }]], 'x*exp(x) + exp(x)'),
+    await made(integral, [['∫ x e^x dx = x e^x', { type: 'antiderivative', basis: 0, integrand: 'x*exp(x)', result: 'x*exp(x)' }]], 'x*exp(x)'),
+    await made(implicit, [["y' = x^2/y^2", { type: 'equation', basis: 0, lhs: 'yp', rhs: 'x^2/y^2' }]], 'x^2/y^2'),
+  ];
+  same(wrong.map((w) => ending(w).slice(0, 2)), wrong.map(() => ['incorrect', null]), 'a wrong final answer that was given is still incorrect');
+  assert(dev.every(({ check, record }) => !check.final.open && check.final.verdict === { verified: 'correct', mismatch: 'incorrect', unverifiable: 'couldnt_verify' }[record.checker.output.final.verdict]), `all ${dev.length} finished dev-set runs keep the checker's verdict`);
+  const stuckText = draw(stuck.check);
+  assert(stuckText.includes('Your working stops before a final answer, so there’s nothing to mark yet.') && !/Incorrect|Correct|Checked against the original problem/.test(stuckText), 'the result says the working stops early and marks nothing');
+  const older = structuredClone(scattered.record);
+  delete older.checker.open;
+  assert(renderCheck(older).final.open === null, 'checks stored before this still open');
+
+  console.log('\nLines the claim format can’t hold');
+  const { multipliesIntegrals, withholdMisread } = require(path.join(BACKEND, 'check', 'run.js'));
+  const product = await made(integral, [['= ∫ x dx * ∫ e^x dx', { type: 'antiderivative', basis: 0, result: '0', remaining: [{ coef: '1', integrand: 'x' }, { coef: '1', integrand: 'exp(x)' }] }], ['= (x^2/2) e^x + C', { type: 'antiderivative', basis: 1, result: '(x^2/2)*exp(x)' }]], '(x^2/2)*exp(x)');
+  same([states(product.check), ending(product)], [['unverified', 'unverified'], ['incorrect', null, 'Incorrect']], 'a product of two integrals: neither line is flagged, and the wrong final answer still is');
+  same(product.check.steps[0].latex, null, 'and the misread expression is never shown: the line appears as typed');
+  const outside = await made(integral, [['= x ∫ e^x dx - ∫ (∫ e^x dx) dx', { type: 'antiderivative', basis: 0, result: '0', remaining: [{ coef: 'x', integrand: 'exp(x)' }, { coef: '-1', integrand: 'exp(x)' }] }], ['= x e^x - e^x + C', { type: 'antiderivative', basis: 1, result: 'x*exp(x) - exp(x)' }]], 'x*exp(x) - exp(x)');
+  same([states(outside.check), outside.check.final.verdict], [['unverified', 'unverified'], 'correct'], 'x ∫ e^x dx − ∫(∫ e^x dx) dx, which is right, is not flagged');
+  same(['∫ x dx * ∫ e^x dx', '(∫ x dx)(∫ e^x dx)', '∫x dx ∫e^x dx', '∫ x dx · ∫ e^x dx', '\\int x\\,dx \\cdot \\int e^x dx', '∫ x dx / ∫ e^x dx', '∫ (∫ e^x dx) dx'].map(multipliesIntegrals), Array(7).fill(true), 'products, quotients and nested integrals are recognised');
+  same(['∫ x dx + ∫ e^x dx', '∫ x dx - 2∫ e^x dx', '∫ x dx − (1/2) ∫ e^x dx', '∫ 3x^2 dx = 3 ∫ x^2 dx', 'x e^x - ∫ e^x dx', '\\int x dx - 2 \\cdot \\int x^2 dx', "f'(x) = 2x"].map(multipliesIntegrals), Array(7).fill(false), 'sums, number multiples and rewritten integrals are left alone');
+  assert(runs.every((r) => JSON.stringify(withholdMisread(r.parsed)) === JSON.stringify(r.parsed)), `none of the ${runs.length} dev-set transcriptions is changed`);
+
   console.log('\nLocked copy in the rendered result (criterion 7)');
   const pages = dev.map((d) => draw(d.check)).concat(draw(none), draw(lost));
   const all = pages.join('\n');
