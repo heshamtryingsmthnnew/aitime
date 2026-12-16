@@ -850,6 +850,11 @@ it. New student-facing wording still needs the founder's word, string by string.
   untouched, and is tested the same way: working with and without planted
   mistakes. Building it is approved; shipping it is a separate founder decision
   on the results (scripts/precalc/REPORT.md).
+- Shipping precalculus: approved by the founder on those results, 2026-12-16.
+  Locked wording: "Ergo can't check this kind of problem yet. For now it checks
+  calculus, and precalculus like simplifying, factoring, logs and trig
+  identities." and, for a proof with a wrong line, "This doesn't prove it yet,
+  because a line above doesn't hold."
 
 ---
 

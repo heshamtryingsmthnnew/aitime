@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import CheckResult, { ProblemMath, ProblemMeta } from '../../check/CheckResult';
 import SharedPageShell, { CheckYours } from '../../check/SharedPageShell';
-import { LOCKED, shareTitle, type CheckData } from '../../check/model';
+import { LOCKED, isPrecalculus, shareTitle, type CheckData } from '../../check/model';
 import { LABEL, MATH_ROW } from '../../check/styles';
 
 // A shared check (/c/:hash): rendered on the server, never indexed. The API
@@ -23,7 +23,7 @@ const loadCheck = cache(async (hash: string): Promise<CheckData | null> => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const check = await loadCheck((await params).hash);
   const title = check ? `${shareTitle(check)} · Ergo.` : 'Ergo.';
-  const description = `A line-by-line check of calculus working. ${LOCKED.deterministic}`;
+  const description = `A line-by-line check of ${check && isPrecalculus(check) ? 'precalculus' : 'calculus'} working. ${LOCKED.deterministic}`;
   return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, images: ['/og-image.svg'] } };
 }
 

@@ -20,6 +20,11 @@ const KIND_LABELS = {
   antiderivative:      'Calculus',
   definite_integral:   'Calculus',
   implicit_derivative: 'Calculus',
+  simplify:            'Precalculus',
+  expand:              'Precalculus',
+  factor:              'Precalculus',
+  evaluate:            'Precalculus',
+  identity:            'Precalculus',
   physics:        'Physics',
   unknown:        'Mixed',
 };

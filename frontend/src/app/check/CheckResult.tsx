@@ -111,11 +111,11 @@ export default function CheckResult({ check }: { check: CheckData }) {
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
       <section aria-label="Verdict" className="flex flex-wrap gap-x-10 gap-y-5 rounded-[18px] border border-white/[0.08] bg-white/[0.04] p-4 sm:rounded-[24px] sm:px-6 sm:py-5">
-        {[{ label: 'Final answer', pill: final.pill, text: <RichText parts={final.explanation} /> }, { label: 'Working', pill: working.pill, text: working.sentence }].map((v) => (
+        {[{ label: 'Final answer', pill: final.pill, text: final.explanation.length ? <RichText parts={final.explanation} /> : null }, { label: 'Working', pill: working.pill, text: working.sentence }].map((v) => (
           <div key={v.label} className="flex min-w-0 flex-[1_1_230px] flex-col gap-2.5">
             <h2 className={LABEL}>{v.label}</h2>
             <div><StatePill pill={v.pill} /></div>
-            <p className={`${MATH_ROW} text-[14px] leading-[1.8] text-zinc-300`}>{v.text}</p>
+            {v.text && <p className={`${MATH_ROW} text-[14px] leading-[1.8] text-zinc-300`}>{v.text}</p>}
           </div>
         ))}
       </section>
@@ -133,7 +133,9 @@ export default function CheckResult({ check }: { check: CheckData }) {
             </div>
           )}
           {finalEvidence && <p className={`${MONO} text-[12.5px] leading-[1.8] text-zinc-400 [overflow-wrap:anywhere]`}>{finalEvidence}</p>}
-          <p className="text-[12.5px] text-[#8b8b94]">{check.final.open ? <RichText parts={final.explanation} /> : LOCKED.againstProblem}</p>
+          {/* A proof is judged by its working, so "not against your working" would be untrue. */}
+          {(check.final.open || check.final.proof_breaks) ? <p className="text-[12.5px] text-[#8b8b94]"><RichText parts={final.explanation} /></p>
+            : check.problem.kind !== 'identity' && <p className="text-[12.5px] text-[#8b8b94]">{LOCKED.againstProblem}</p>}
         </div>
       </TypedToggle>
     </div>

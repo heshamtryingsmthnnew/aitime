@@ -1,6 +1,7 @@
 # Precalculus check, first half: results
 
-2026-12-16. Model: claude-sonnet-5-5. Nothing here is wired into the product.
+2026-12-16. Model: claude-sonnet-5-5. These runs were made before the checker was
+connected to the product (v5.4.0-precalculus).
 
 Scope: simplify, expand, factor, log and exponent rules, trig identities, exact
 values. The model transcribes; `backend/check/precalc/checker.js` (math.js)

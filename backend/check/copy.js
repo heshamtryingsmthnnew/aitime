@@ -7,7 +7,8 @@
 // change goes back to the founder first.
 // The number always comes from billing.js FEATURE_LIMITS.
 const LOCKED = {
-  unsupported: 'Ergo checks calculus derivatives and integrals for now. This problem isn\u2019t one it can check yet.',
+  // Reworded for precalculus, approved by the founder 2026-12-16.
+  unsupported: 'Ergo can\u2019t check this kind of problem yet. For now it checks calculus, and precalculus like simplifying, factoring, logs and trig identities.',
   freeChecksUsed: (limit) => `You\u2019ve used this month\u2019s ${limit} free checks. Pro checks without a limit.`,
   signedOutCheckUsed: (limit) => `Sign in to keep checking. Free accounts get ${limit} checks a month.`,
   overLimit: 'That\u2019s longer than Ergo can check in one go. Split it into smaller parts.',

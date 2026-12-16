@@ -11,14 +11,23 @@ const path = require('path');
 const crypto = require('crypto');
 const { Worker } = require('worker_threads');
 const { math } = require('./claims_v2');
+const { route } = require('./route');
+const { KINDS: PRECALC_KINDS } = require('./precalc/checker');
 
 const CHECKABLE_KINDS = ['derivative', 'antiderivative', 'definite_integral', 'implicit_derivative'];
 const CHECKER_TIMEOUT_MS = 20 * 1000;
 const FINAL_VERDICTS = { verified: 'correct', mismatch: 'incorrect', unverifiable: 'couldnt_verify' };
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const hashFiles = (files) => Object.fromEntries(files.map((f) => [f, sha256(fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n'))]));
 const PORT_FILES = ['claims.js', 'claims_v2.js', 'segment_v2.js'];
-const PORT_HASHES = Object.fromEntries(PORT_FILES.map((f) => [f, sha256(fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n'))]));
+const PORT_HASHES = hashFiles(PORT_FILES);
+
+// Transcribers load on first use: the SDK client reads its key when the file loads.
+const SUBJECTS = {
+  calculus: { kinds: CHECKABLE_KINDS, transcriber: () => require('./segment_v2'), hashes: PORT_HASHES },
+  precalculus: { kinds: PRECALC_KINDS, transcriber: () => require('./precalc/segment'), hashes: hashFiles(['precalc/checker.js', 'precalc/segment.js']) },
+};
 
 const normalizeText = (s) => String(s).replace(/\r\n?/g, '\n');
 const typedLines = (working) => normalizeText(working).split('\n').map((l) => l.trim()).filter(Boolean);
@@ -60,10 +69,10 @@ function alignSteps(steps, lines) {
 
 // ── Checker, off the main thread ────────────────────────────────────────────
 
-function runChecker(parsed, lineOfStep, timeoutMs = CHECKER_TIMEOUT_MS) {
+function runChecker(parsed, lineOfStep, timeoutMs = CHECKER_TIMEOUT_MS, more = {}) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, 'worker.js'), {
-      workerData: { parsed, lineOfStep },
+      workerData: { parsed, lineOfStep, ...more },
       resourceLimits: { maxOldGenerationSizeMb: 256 },
     });
     let settled = false;
@@ -141,18 +150,18 @@ function openEnding(parsed, { steps, final }, lineOf) {
   return final.verdict !== 'verified' && at.every((s) => s.claim.type === 'rewrite' && s.verdict === 'verified') ? open('no_answer') : null;
 }
 
-// ── One check ───────────────────────────────────────────────────────────────
+// ── One check, read as one subject ──────────────────────────────────────────
 
 // Resolves to one of:
 //   { status: 'completed', record, stats }
 //   { status: 'unsupported', stats }           problem kind the checker doesn't cover
 //   { status: 'failed', reason, error, stats } no verdicts, ever
-async function runCheck({ problem, working, buildVersion, segment, checkerTimeoutMs }) {
-  // Loaded on first use: the SDK client reads its key when the file loads.
-  const transcriber = require('./segment_v2');
+async function runAs(subject, { problem, working, buildVersion, segment, checkerTimeoutMs }) {
+  const { kinds, hashes, transcriber: load } = SUBJECTS[subject];
+  const transcriber = load();
   const started = Date.now();
   const lines = typedLines(working);
-  const stats = { line_count: lines.length, stop_reason: null, model_ms: null, latency_ms: null };
+  const stats = { subject, line_count: lines.length, stop_reason: null, model_ms: null, latency_ms: null };
   const done = (result) => { stats.latency_ms = Date.now() - started; return { ...result, stats }; };
   const fail = (reason, error) => done({ status: 'failed', reason, error: error || null });
 
@@ -171,7 +180,7 @@ async function runCheck({ problem, working, buildVersion, segment, checkerTimeou
   if (call.parseError || !parsed || typeof parsed !== 'object' || !Array.isArray(parsed.steps)) return fail('unreadable_transcription', call.parseError);
   const kind = parsed.problem && parsed.problem.kind;
   stats.problem_kind = kind || null;
-  if (!CHECKABLE_KINDS.includes(kind)) return done({ status: 'unsupported' });
+  if (!kinds.includes(kind)) return done({ status: 'unsupported' });
   if (!parsed.steps.length) return fail('no_lines_read');
 
   const aligned = alignSteps(parsed.steps, lines);
@@ -180,14 +189,15 @@ async function runCheck({ problem, working, buildVersion, segment, checkerTimeou
 
   let checked;
   try {
-    checked = await runChecker(withholdMisread(parsed), lineOfStep, checkerTimeoutMs);
+    checked = await runChecker(subject === 'calculus' ? withholdMisread(parsed) : parsed, lineOfStep, checkerTimeoutMs, { subject, problem });
   } catch (e) {
     return fail(e.reason || 'checker_error', e.message);
   }
 
   const { output, display } = checked;
   const breaks = output.steps.flatMap((s, i) => (s.verdict === 'mismatch' ? [aligned[i] ?? Math.min(s.index, lines.length)] : []));
-  const open = openEnding(parsed, output, aligned);
+  const open = subject === 'calculus' ? openEnding(parsed, output, aligned)
+    : output.final.rule === 'unfinished' ? { reason: 'unfinished', line: aligned[aligned.length - 1] ?? null } : null;
   const finalVerdict = open ? 'couldnt_verify' : FINAL_VERDICTS[output.final.verdict];
   const count = (v) => output.steps.filter((s) => s.verdict === v).length;
   // Typed lines the transcription left out: shown to the student, never judged.
@@ -210,12 +220,44 @@ async function runCheck({ problem, working, buildVersion, segment, checkerTimeou
       checker: { output, display, open, lines: { typed: lines.length, of_step: aligned, unread } },
       final_verdict: finalVerdict,
       first_break_line: breaks.length ? Math.min(...breaks) : null,
-      port_hashes: PORT_HASHES,
+      port_hashes: hashes,
       prompt_sha256: sha256(transcriber.SYSTEM_PROMPT),
       model: call.model || transcriber.MODEL,
       build_version: buildVersion || '',
     },
   });
+}
+
+// ── One check ───────────────────────────────────────────────────────────────
+// Same results as runAs. segment and segmentPrecalc replace the model in tests;
+// with segment alone, only the calculus reading runs.
+async function runCheck({ segment, segmentPrecalc, ...args }) {
+  const stubs = { calculus: segment, precalculus: segmentPrecalc };
+  const stubbed = segment || segmentPrecalc;
+  const { subjects, unsure } = route(args.problem, args.working);
+  const usable = stubbed ? (['precalculus', 'calculus'].filter((s) => stubs[s] && (subjects.includes(s) || !segmentPrecalc))) : subjects;
+  const started = Date.now();
+  let modelMs = 0;
+  const read = async (subject) => {
+    const r = await runAs(subject, { ...args, segment: stubs[subject] });
+    modelMs += r.stats.model_ms || 0;
+    return r;
+  };
+
+  let result;
+  for (const subject of usable) {
+    result = await read(subject);
+    if (result.status !== 'unsupported') break;
+  }
+  // "x^2 sin x" with no instruction, then 2x sin x + x^2 cos x: wrong as
+  // simplifying, right as differentiating. Don't flag what may be the wrong question.
+  if (unsure && usable.includes('calculus') && result.stats.subject === 'precalculus' && result.status === 'completed'
+    && (result.record.first_break_line || result.record.final_verdict === 'incorrect')) {
+    const second = await read('calculus');
+    if (second.status === 'completed' && second.record.final_verdict === 'correct' && !second.record.first_break_line) result = second;
+  }
+  Object.assign(result.stats, { model_ms: modelMs, latency_ms: Date.now() - started });
+  return result;
 }
 
 // ── Stored row -> what a page needs to draw it ──────────────────────────────
@@ -234,7 +276,8 @@ function renderCheck(row) {
       latex: display.steps[i].latex,
       claim: s.claim ? s.claim.type : null,
       // The step this one is checked against; 0 is the problem itself.
-      basis: s.claim ? s.claim.basis ?? s.claim.setup ?? null : null,
+      // A line built on the student's own wrong fact answers to that fact.
+      basis: s.follows ? s.follows[0] : s.claim ? s.claim.basis ?? s.claim.setup ?? null : null,
       verdict: s.verdict,
       expectation: display.steps[i].expectation,
       shape: display.steps[i].shape,
@@ -243,6 +286,7 @@ function renderCheck(row) {
     final: {
       verdict: row.final_verdict,
       open,
+      proof_breaks: output.final.rule === 'proof_breaks',
       as_transcribed: open ? null : output.final.result,
       latex: open ? null : display.final.latex,
       expectation: open ? null : display.final.expectation,
@@ -252,4 +296,4 @@ function renderCheck(row) {
   };
 }
 
-module.exports = { runCheck, renderCheck, alignSteps, typedLines, normalizeText, runChecker, openEnding, withholdMisread, multipliesIntegrals, CHECKABLE_KINDS, PORT_HASHES, PORT_FILES };
+module.exports = { runCheck, runAs, renderCheck, alignSteps, typedLines, normalizeText, runChecker, openEnding, withholdMisread, multipliesIntegrals, CHECKABLE_KINDS, PORT_HASHES, PORT_FILES };

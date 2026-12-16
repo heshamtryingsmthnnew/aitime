@@ -462,6 +462,8 @@ function hasTopLevelSign(l) {
 
 const POINT_NAMES = { yp: 'dy/dx' };
 
+// cos(pi/2) evaluates to 6e-17; show it as 0.
+const settled = (v) => (Math.abs(v) < 1e-12 ? 0 : v);
 function evidence(cmp) {
   const d = cmp && cmp.firstDisagreement;
   if (!d) return null;
@@ -470,8 +472,8 @@ function evidence(cmp) {
     valid: cmp.valid,
     single: !!cmp.single,
     point: Object.entries(d.point).map(([name, v]) => ({ name: POINT_NAMES[name] || name, value: formatNumber(v) })),
-    yours: formatNumber(d.student),
-    expected: formatNumber(d.reference),
+    yours: formatNumber(settled(d.student)),
+    expected: formatNumber(settled(d.reference)),
   };
 }
 
@@ -744,4 +746,4 @@ function buildDisplay(parsed, checked, lineOfStep) {
   };
 }
 
-module.exports = { buildDisplay, studentTex, referenceTex, exactDerivative, foldRational, guard, formatNumber, linePoints, tex };
+module.exports = { buildDisplay, evidence, studentTex, referenceTex, exactDerivative, foldRational, guard, formatNumber, linePoints, tex };

@@ -20,6 +20,7 @@ const tests = [
   'scripts/verify/checkApi.test.js',
   'scripts/verify/checkUi.test.js',
   'scripts/verify/precalc.test.js',
+  'scripts/verify/checkPrecalc.test.js',
 ];
 
 let allPassed = true;

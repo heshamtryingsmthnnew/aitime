@@ -45,7 +45,9 @@ export type CheckData = {
   final: {
     verdict: FinalVerdict;
     // The working stops before a final answer, so there is none to mark.
-    open?: { reason: 'no_answer' | 'integral_left' | 'not_solved' | 'lower_order'; line: number | null } | null;
+    open?: { reason: 'no_answer' | 'integral_left' | 'not_solved' | 'lower_order' | 'unfinished'; line: number | null } | null;
+    // A proof with a wrong line in it (precalculus identities).
+    proof_breaks?: boolean;
     as_transcribed: string | null;
     latex: string | null;
     expectation: Expectation | null;
@@ -107,6 +109,9 @@ export const OPEN = {
   pill: 'No final answer yet',
   text: 'Your working stops before a final answer, so there’s nothing to mark yet.',
 } as const;
+
+// Approved by the founder 2026-12-16.
+export const PROOF_BREAKS = 'This doesn’t prove it yet, because a line above doesn’t hold.';
 
 // ── Lines ───────────────────────────────────────────────────────────────────
 
@@ -242,14 +247,19 @@ const KIND_LABELS: Record<string, string> = {
   implicit_derivative: 'implicit derivative',
 };
 
+export const isPrecalculus = (check: CheckData) => ['simplify', 'expand', 'factor', 'evaluate', 'identity'].includes(check.problem.kind);
+
 export const problemMeta = (check: CheckData) => {
   const read = check.lines.typed - check.lines.unread.length;
-  return `calculus · ${KIND_LABELS[check.problem.kind] || check.problem.kind} · ${read} ${read === 1 ? 'line' : 'lines'} read`;
+  const subject = isPrecalculus(check) ? 'precalculus' : `calculus · ${KIND_LABELS[check.problem.kind] || check.problem.kind}`;
+  return `${subject} · ${read} ${read === 1 ? 'line' : 'lines'} read`;
 };
 
 export function finalAnswer(check: CheckData): { pill: Pill; explanation: Part[] } {
-  const { verdict, expectation, open } = check.final;
+  const { verdict, expectation, open, proof_breaks: proofBreaks } = check.final;
   if (open) return { pill: { tone: 'zinc', label: OPEN.pill }, explanation: [OPEN.text] };
+  if (proofBreaks) return { pill: { tone: 'zinc', label: LOCKED.couldntVerify }, explanation: [PROOF_BREAKS] };
+  if (verdict === 'correct' && isPrecalculus(check)) return { pill: { tone: 'emerald', label: LOCKED.correct }, explanation: [] };
   if (verdict === 'correct') {
     const integral = check.problem.kind === 'antiderivative' || check.problem.kind === 'definite_integral';
     return { pill: { tone: 'emerald', label: LOCKED.correct }, explanation: [integral ? 'It equals the value of the problem’s integral.' : 'It equals the derivative.'] };

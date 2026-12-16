@@ -9,8 +9,11 @@ const { parentPort, workerData } = require('worker_threads');
 const { checkWork } = require('./claims_v2');
 const { buildDisplay } = require('./format');
 const { forgiveRounding } = require('./rounding');
+const precalc = { ...require('./precalc/checker'), ...require('./precalc/display') };
 
-const { parsed, lineOfStep } = workerData;
-const output = forgiveRounding(checkWork(parsed));
-const display = buildDisplay(parsed, output, (index) => lineOfStep[index] ?? null);
+const { parsed, lineOfStep, subject, problem } = workerData;
+const lineOf = (index) => lineOfStep[index] ?? null;
+const isPrecalc = subject === 'precalculus';
+const output = isPrecalc ? precalc.checkWork(parsed, problem) : forgiveRounding(checkWork(parsed));
+const display = isPrecalc ? precalc.buildDisplay(output, lineOf) : buildDisplay(parsed, output, lineOf);
 parentPort.postMessage(JSON.stringify({ output, display })); // exactly what gets stored

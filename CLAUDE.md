@@ -352,6 +352,12 @@ recorded in that report).
    subjects, other derivation kinds, physics, and the solve path's own
    sections stay as specified above until separate evidence and a
    founder decision.
+   **Added 2026-12-16 (founder):** precalculus where each line equals the one
+   before: simplify, expand, factor, logs, exponents, trig identities and exact
+   values. It has its own prompt and checker (backend/check/precalc/) under the
+   same rules: the model transcribes, math.js decides, never a false mismatch.
+   Evidence: scripts/precalc/REPORT.md. Rule 8 (watch early real checks)
+   applies to it too.
 7. **The evidence is narrow.** Round 3 Phase B ran 48/48 clean (16
    problems × 3 phrasings) on claude-sonnet-5-5, in one execution:
    - 24/24 injected errors caught and flagged on the right line;
@@ -552,9 +558,8 @@ Current priorities (direction reset 2026-11-29, see STRATEGIC_DECISIONS.md):
 2. Check mode with share links (§14, "Check share permalinks"): live
    2026-12-15 (v5.3.0-check). Indexable public solve pages are not part of it, and a
    custom domain is still a prerequisite for them.
-2a. Check mode, next steps in order (founder, 2026-12-15): precalculus first
-   half (simplify, expand, factor, logs, exponents, trig identities, exact
-   values); new check screen with photo input; equations and inequalities;
+2a. Check mode, next steps in order (founder, 2026-12-15): ✅ precalculus first
+   half (v5.4.0); new check screen with photo input; equations and inequalities;
    naming wrong methods; next-step button. Graphs and word problems: not yet.
 3. Collections — after check mode, target before spring midterms.
    Mockup-first, per DECISION_SHEET_grouping_model.md.
@@ -2378,8 +2383,7 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
     checked against the problem.
   - Frozen prompt and checker untouched, so the spike sets were not re-run.
 
-🔲 Rounded decimals in check mode (v5.3.3-rounded-decimals) — built; awaiting
-   founder review (Tier B), not committed or pushed
+✅ Rounded decimals in check mode (v5.3.3-rounded-decimals) — LIVE 2026-12-16
   - "= ln 2 = 0.693" was flagged and called "Incorrect": the frozen checker
     compares to 1e-6. forgiveRounding() in backend/check/rounding.js runs after
     the checker, in worker.js, and looks only at mismatches. A plain decimal the
@@ -2387,8 +2391,8 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
     that is within 1% becomes unverifiable. It never creates a mismatch.
   - 0.693, 0.69 and 0.7 are right for ln 2; 0.695, 0.5 and 0.639 stay wrong.
 
-🔲 Precalculus checker, first half (scripts/precalc/REPORT.md) — built and
-   tested; NOT wired into /check, so nothing a student sees has changed
+✅ Precalculus in check mode, first half (v5.4.0-precalculus) — shipping
+   approved by the founder 2026-12-16, with the wording of both new messages
   - backend/check/precalc/segment.js: its own transcription prompt. The
     calculus prompt and checker are untouched. checker.js: math.js decides.
   - Kinds: simplify, expand, factor, evaluate, identity. Solving, graphing,
@@ -2400,8 +2404,18 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
     again.
   - Evidence: two held-out sets, 115 runs, 59/59 planted mistakes caught. One
     false flag and one out-of-scope problem judged, both fixed afterwards.
-  - Before shipping: founder decision (§6 rule 6), wording for the
-    "unsupported" message and for proofs, and routing between the two prompts.
+  - Routing (backend/check/route.js, no AI): any derivative or integral word or
+    notation, or a named function, goes to calculus only. Everything else tries
+    precalculus first, then calculus if precalculus says it isn't its kind.
+  - A problem with no instruction ("x^3 ln x") that precalculus finds wrong gets
+    a second reading as calculus, used only if that reading is fully correct.
+  - run.js picks prompt, checker and display by subject; precalc/display.js
+    builds the page math. Check events carry `subject`. No migration.
+  - Sessions are named "Precalculus, {date}".
+  - A correct precalculus answer shows the badge with no sentence under it: no
+    wording for it has been approved.
+  - Tested connected: scripts/verify/checkPrecalc.test.js, a request through the
+    real server in checkApi.test.js, and 18/18 fresh problems on the real model.
 
 🔲 Phase 6 — remaining deployment/monetization items (not in Phase 6b's scope)
   - Production Supabase Auth redirect URL — still proposed, not applied
@@ -4189,7 +4203,7 @@ Current kinds:
   billing.quota_daily_reached ✅ instrumented (/solve — free-tier 15/day hit)
   billing.quota_monthly_reached ✅ instrumented (/solve — free-tier 120/month hit)
 - Check (check mode): all ✅ instrumented (backend/check/routes.js), none frontend-emittable.
-  Payloads carry problem kind, line and verdict counts, final verdict, open ending, timings, stop_reason and
+  Payloads carry subject, problem kind, line and verdict counts, final verdict, open ending, timings, stop_reason and
   failure reason, never problem or working text.
   check.completed (POST /check produced verdicts)
   check.failed (no verdicts: truncated, unreadable_transcription, no_lines_read, model_error,
@@ -4445,10 +4459,13 @@ Prints recent events with aggregations by kind and severity.
   correct line is a reopen trigger under §6 rule 8. Reproduced twice on a
   made-up attempt. Fixed outside the frozen files by withholdMisread(). Keep
   watching for other notation the claim format can't hold.
-- [OPEN — v5.3.3, fix built, not live] False flag on rounded decimals in
+- [CLOSED — v5.3.3, live 2026-12-16] False flag on rounded decimals in
   production check mode ("ln 2 = 0.693"). See Section 9.
-- [OPEN — founder decision] Ship the precalculus checker. Evidence in
-  scripts/precalc/REPORT.md; wording and routing still to do.
+- [CLOSED — v5.4.0] Ship the precalculus checker: approved by the founder
+  2026-12-16.
+- [OPEN — watch] Early real precalculus checks, reviewed by hand as for calculus
+  (§6 rule 8). The evidence so far is one author's problems with planted
+  mistakes.
 - [OPEN — design, founder request 2026-12-15] Check input redesign and photo
   input. Decisions locked in STRATEGIC_DECISIONS.md ("Check input, photos and
   unfinished work"); mockup:

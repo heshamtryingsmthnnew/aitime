@@ -1,7 +1,7 @@
 // Precalculus, first half: working where every line equals the one before it
 // (simplify, expand, factor, log and exponent rules, trig identities, exact
 // values). Same split as calculus: the model transcribes and points to the line
-// a line continues from; math.js alone decides. Not wired into /check yet.
+// a line continues from; math.js alone decides.
 //
 // Never a false flag: a line is 'mismatch' only when it was compared with the
 // right thing and clearly differs. Anything doubtful is 'unverifiable'.
@@ -230,7 +230,7 @@ function checkClaim(c, index, ctx) {
     const rhs = prep(c.rhs, 'right side', ctx);
     const own = judge(c.rhs, rhs, lhs, ctx);
     if (own.verdict === 'mismatch') ctx.wrongFacts.push({ index, lhs, rhs });
-    return { ...own, compared: 'equality', reference_expr: lhs.toString() };
+    return { ...own, compared: 'equality', reference_expr: lhs.toString(), student_expr: rhs.toString() };
   }
 
   if (c.type === 'rewrite') {
@@ -244,11 +244,11 @@ function checkClaim(c, index, ctx) {
     // the line's own left side isn't what it was said to continue, judge the
     // line by itself and let nothing be compared with it.
     if (lhs && (!from || compare(lhs, from, P.vars, P.positive).verdict !== 'verified')) {
-      return { ...judge(c.result, s, lhs, ctx), compared: 'equality', reference_expr: lhs.toString() };
+      return { ...judge(c.result, s, lhs, ctx), compared: 'equality', reference_expr: lhs.toString(), student_expr: s.toString() };
     }
     ctx.values.set(index, s);
     if (!from) throw new Unverifiable('basis', `line ${k} has no expression`);
-    const cmp = { ...judge(c.result, s, from, ctx), compared: 'rewrite', reference_expr: from.toString() };
+    const cmp = { ...judge(c.result, s, from, ctx), compared: 'rewrite', reference_expr: from.toString(), student_expr: s.toString() };
     return cmp.verdict === 'mismatch' && ctx.wrongFacts.length ? afterWrongFact(c.result, s, from, cmp, ctx) : cmp;
   }
   throw new Unverifiable('claim', `unknown claim "${c.type}"`);
@@ -320,7 +320,8 @@ function checkFinal(fa, ctx, steps) {
     // Every true line equals both sides, so equality alone proves nothing. The
     // working is the answer: it has to hold, and to connect the two sides.
     const chain = steps.filter((x) => x.claim && x.claim.type === 'rewrite');
-    if (steps.some((x) => x.verdict === 'mismatch' || (x.verdict === 'unverifiable' && chain.includes(x)))) return { ...cmp, verdict: 'unverifiable', rule: 'proof_breaks' };
+    if (steps.some((x) => x.verdict === 'mismatch')) return { ...cmp, verdict: 'unverifiable', rule: 'proof_breaks' };
+    if (chain.some((x) => x.verdict === 'unverifiable')) return { ...cmp, verdict: 'unverifiable', rule: 'proof_unverified' };
     const end = canonical(s);
     const reached = end === canonical(P.other) || end === canonical(P.expr);
     // Both sides worked separately to the same expression.
@@ -356,4 +357,4 @@ function checkWork(parsed, problemText) {
   return { problem: P.summary, problem_ok: P.ok, problem_reason: P.reason || null, steps, final };
 }
 
-module.exports = { checkWork, KINDS };
+module.exports = { checkWork, usesNamedFunction, KINDS };

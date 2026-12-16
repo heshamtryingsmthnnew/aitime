@@ -124,7 +124,7 @@ const listen = http.Server.prototype.listen;
 http.Server.prototype.listen = function (...a) { server = this; return listen.apply(this, a); };
 
 const LOCKED = { // BRIEF_check_mode.md §7, typed out here on purpose
-  unsupported: 'Ergo checks calculus derivatives and integrals for now. This problem isn’t one it can check yet.',
+  unsupported: 'Ergo can’t check this kind of problem yet. For now it checks calculus, and precalculus like simplifying, factoring, logs and trig identities.',
   free: 'You’ve used this month’s 3 free checks. Pro checks without a limit.',
   signedOut: 'Sign in to keep checking. Free accounts get 3 checks a month.',
   tooLong: 'That’s longer than Ergo can check in one go. Split it into smaller parts.',
@@ -199,6 +199,15 @@ const LOCKED = { // BRIEF_check_mode.md §7, typed out here on purpose
   assert(pro.every((s) => s === 200) && used('check_taste') === tasteBefore, 'five in a row, nothing charged');
   const proStatus = await call('GET', '/billing/status', { token: 'tok-pro' });
   assert(proStatus.json.features.check_taste.limit === null, '/billing/status shows no limit');
+
+  console.log('\nPrecalculus');
+  const saved = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'precalc', 'results_held.json'), 'utf8')).runs.find((r) => r.id === 'E6-a').parsed;
+  const pre = await check({ problem: 'Simplify log_2(x^2 + 4x) - log_2(x)', working: 'log_2((x^2 + 4x)/x)\nlog_2(x + 4)\nlog_2(x) + 2', reply: JSON.stringify(saved) }, { anon: 'anon_precalc' });
+  assert(pre.status === 200 && pre.json.check.final.verdict === 'incorrect' && pre.json.check.first_break_line === 3, 'runs, and breaks at line 3');
+  assert(/^Precalculus, /.test(pre.json.session.name), `the session is named (${pre.json.session.name})`);
+  const reopened = await call('GET', `/checks/${pre.json.check.id}`, { anon: 'anon_precalc' });
+  assert(JSON.stringify(reopened.json.check.steps) === JSON.stringify(pre.json.check.steps) && JSON.stringify(reopened.json.check.final) === JSON.stringify(pre.json.check.final), 'reopening shows the same result');
+  assert(!/log_2|log\(/.test(JSON.stringify(db.events.filter((e) => e.session_id === pre.json.cluster_session_id).map((e) => e.payload))), "the event log has none of the student's text");
 
   console.log('\nChecks that produce no verdicts');
   const total = () => used('check_taste') + used('check_anon');
