@@ -54,6 +54,7 @@ const EVENT_KINDS = Object.freeze({
   // Check mode (counts, verdicts and timings only; never problem or working text)
   'check.completed':            'A check ran and produced verdicts (POST /check)',
   'check.failed':               'A check produced no verdicts: cut-off or unreadable transcription, model error, checker timeout, or a problem kind it does not cover (payload.reason)',
+  'check.photo_read':           'A photo of working was read into text for the student to review (POST /check/read-photo); payload.outcome read | unreadable | failed, counts and timings only, never the photo or its text',
   'check.share_created':        'Owner shared a check (POST /checks/:id/share)',
   'check.share_revoked':        'Owner stopped sharing a check (DELETE /checks/:id/share); its link answers 410',
 });

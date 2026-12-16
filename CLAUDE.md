@@ -559,7 +559,7 @@ Current priorities (direction reset 2026-11-29, see STRATEGIC_DECISIONS.md):
    2026-12-15 (v5.3.0-check). Indexable public solve pages are not part of it, and a
    custom domain is still a prerequisite for them.
 2a. Check mode, next steps in order (founder, 2026-12-15): ✅ precalculus first
-   half (v5.4.0); new check screen with photo input; equations and inequalities;
+   half (v5.4.0); ✅ new check screen (v5.5.0; photo input built, off until tested); equations and inequalities;
    naming wrong methods; next-step button. Graphs and word problems: not yet.
 3. Collections — after check mode, target before spring midterms.
    Mockup-first, per DECISION_SHEET_grouping_model.md.
@@ -2417,6 +2417,36 @@ UI Fixes 2 (UI_FIXES_2_BRIEF.md) ✅ COMPLETE
   - Tested connected: scripts/verify/checkPrecalc.test.js, a request through the
     real server in checkApi.test.js, and 18/18 fresh problems on the real model.
 
+✅ New check screen (v5.5.0-check-screen); photo input built, switched OFF
+  - Live: the numbered-lines working page with the Type input only. Photo input
+    is in the code but off until the 15–20 real-photo test passes and the
+    founder approves its wording (founder, 2026-12-16). To turn it on, set
+    CHECK_PHOTO_ENABLED=true on Railway and NEXT_PUBLIC_CHECK_PHOTO=true on
+    Vercel; off, POST /check/read-photo answers 404 and the page has no tabs.
+  - Built to the locked decisions (STRATEGIC_DECISIONS.md, "Check input, photos
+    and unfinished work") and the mockup. Photo tab first, Type second; the
+    working is a numbered page, one line per row, that the student can fix.
+  - POST /check/read-photo (backend/check/routes.js, backend/check/photo.js):
+    the model copies the question and lines from the photo as text, never fixes
+    them, marks what it can't read with [?]. The student reviews, then the
+    existing POST /check runs unchanged. The frozen transcriber and checkers are
+    untouched.
+  - Question: used when written in the photo; when worked out from the lines,
+    Check stays off until the student confirms or edits it; when neither, the
+    student types it. Lines marked [?] must be fixed before checking.
+  - The photo is held in memory for the request only, never stored, never on a
+    shared check. The browser shrinks it first (1600px, JPEG).
+  - Reading a photo costs no allowance but is refused (403) once the allowance
+    is used up, before the model is called; 10 photos a minute per identity.
+  - Check events now carry input_source, question_source, question_edited and
+    lines_edited (counts and labels only).
+  - All new student-facing strings are proposed (copy.js PROPOSED, model.ts
+    PHOTO) and need the founder's word, string by string.
+  - Not yet verified: the real model on real photos (15–20 before shipping, per
+    the locked decision). Tested with a stubbed model:
+    scripts/verify/checkPhoto.test.js, and a browser walk-through on desktop
+    and phone.
+
 🔲 Phase 6 — remaining deployment/monetization items (not in Phase 6b's scope)
   - Production Supabase Auth redirect URL — still proposed, not applied
     (tracked in Open Items, Phase 6a §4).
@@ -4210,6 +4240,8 @@ Current kinds:
     checker_timeout, checker_error, unsupported_kind)
   check.share_created (POST /checks/:id/share)
   check.share_revoked (DELETE /checks/:id/share; the link then answers 410)
+  check.photo_read (POST /check/read-photo: outcome, line count, [?] count, question source,
+    timings; never the photo or the text read from it)
 - Debug: debug.observation — removed. Every call site (the jpeg_bug_2026_05
   diagnostic) was deleted and the kind unregistered in the Phase 6a §0
   cleanup sweep; this vocabulary no longer includes it.
@@ -4469,11 +4501,18 @@ Prints recent events with aggregations by kind and severity.
 - [OPEN — design, founder request 2026-12-15] Check input redesign and photo
   input. Decisions locked in STRATEGIC_DECISIONS.md ("Check input, photos and
   unfinished work"); mockup:
-  https://claude.ai/artifact/H3ia8vB4if76VEGkuikHHJ. Not built. The student submits a photo of their working. The problem is read from
+  https://claude.ai/artifact/H3ia8vB4if76VEGkuikHHJ. Built in v5.5.0 and
+  switched off (Section 9); open until the founder approves the copy and real
+  photos have been tested. The student submits a photo of their working. The problem is read from
   the photo where it is written there, inferred from the working where it isn't
   (shown with a confirm or edit control), and asked for when neither works. The
   input also has to read as part of the workspace, not a box in the middle of
   the screen. Decisions and mockup come before code.
+- [OPEN — before shipping v5.5.0] Test photo reading on 15–20 real photos of
+  handwritten working on the real model (locked decision). Needs an API key in
+  the session and the photos.
+- [OPEN — founder] Approve the new photo-input wording string by string
+  (backend/check/copy.js PROPOSED, frontend/src/app/check/model.ts PHOTO).
 
 ---
 ## Autonomy, Decision & Brief-Authoring Convention

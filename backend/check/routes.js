@@ -1,6 +1,8 @@
 // Check mode — HTTP API (BRIEF_check_mode.md §5, §6).
 //
 //   POST   /check              run one check
+//   POST   /check/read-photo   a photo of working -> the question and lines, as
+//                              text for the student to review. Nothing stored.
 //   GET    /checks/:id         a stored check, owner only
 //   POST   /checks/:id/share   owner only -> { share_hash }
 //   DELETE /checks/:id/share   owner only; the link then answers 410
@@ -14,12 +16,15 @@
 const express = require('express');
 const crypto = require('crypto');
 const { renderCheck, typedLines, normalizeText } = require('./run');
-const { LOCKED } = require('./copy');
+const multer = require('multer');
+const { LOCKED, PROPOSED } = require('./copy');
+const { MAX_PHOTO_BYTES, MEDIA_TYPES } = require('./photo');
 
 const MAX_PROBLEM_CHARS = 2000;
 const MAX_WORKING_CHARS = 4000;
 const MAX_WORKING_LINES = 60;
 const CHECKS_PER_MINUTE = 10;
+const PHOTOS_PER_MINUTE = 10;
 const WINDOW_MS = 60 * 1000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,7 +35,7 @@ const newHash = () => Array.from({ length: 8 }, () => BASE62[crypto.randomInt(62
 // What a stored check needs to be drawn, plus ownership.
 const ROW_FIELDS = 'id, user_id, anon_session_id, cluster_session_id, created_at, checker, final_verdict, first_break_line, share_hash, is_public';
 
-function createCheckRouter({ supabase, getUserFromToken, isProForUser, featureLimits, checkFeatureTaste, checkFeatureOnce, consumeFeatureTaste, insertCheck, runCheck, logEvent, newCorrelationId, buildVersion }) {
+function createCheckRouter({ supabase, getUserFromToken, isProForUser, featureLimits, checkFeatureTaste, checkFeatureOnce, consumeFeatureTaste, insertCheck, runCheck, readPhoto, photoEnabled = false, logEvent, newCorrelationId, buildVersion }) {
   const router = express.Router();
 
   // ── Identity and limits ───────────────────────────────────────────────────
@@ -45,15 +50,19 @@ function createCheckRouter({ supabase, getUserFromToken, isProForUser, featureLi
 
   // In-memory and per-process, like the /events limiter: resets on redeploy,
   // isn't shared between instances.
-  const windows = new Map();
-  function withinRate(key) {
-    const now = Date.now();
-    for (const [k, w] of windows) if (now - w.start >= WINDOW_MS) windows.delete(k);
-    const w = windows.get(key) || { start: now, count: 0 };
-    windows.set(key, w);
-    w.count += 1;
-    return w.count <= CHECKS_PER_MINUTE;
-  }
+  const limiter = (perMinute) => {
+    const windows = new Map();
+    return (key) => {
+      const now = Date.now();
+      for (const [k, w] of windows) if (now - w.start >= WINDOW_MS) windows.delete(k);
+      const w = windows.get(key) || { start: now, count: 0 };
+      windows.set(key, w);
+      w.count += 1;
+      return w.count <= perMinute;
+    };
+  };
+  const withinRate = limiter(CHECKS_PER_MINUTE);
+  const withinPhotoRate = limiter(PHOTOS_PER_MINUTE);
 
   // ── The gate ──────────────────────────────────────────────────────────────
   // Usage is written only after a check completes, so checks still running are
@@ -101,7 +110,21 @@ function createCheckRouter({ supabase, getUserFromToken, isProForUser, featureLi
     if (p.length > MAX_PROBLEM_CHARS || w.length > MAX_WORKING_CHARS || typedLines(w).length > MAX_WORKING_LINES) {
       return { refusal: { reason: 'over_limit', error: LOCKED.overLimit } };
     }
-    return { problem: p, working: w };
+    return { problem: p, working: w, source: inputSource(body.input) };
+  }
+
+  // How the text was entered, for the event log only (counts, never text).
+  // Sent by the browser, so it is a label for review, never trusted for anything.
+  function inputSource(input) {
+    if (!input || typeof input !== 'object') return { input_source: 'typed' };
+    const one = (v, allowed) => (allowed.includes(v) ? v : null);
+    const count = (v) => (Number.isInteger(v) && v >= 0 && v <= MAX_WORKING_LINES ? v : null);
+    return {
+      input_source: one(input.source, ['photo', 'typed']) || 'typed',
+      question_source: one(input.question, ['written', 'inferred', 'typed']),
+      question_edited: input.question_edited === true,
+      lines_edited: count(input.lines_edited),
+    };
   }
 
   router.post('/check', async (req, res) => {
@@ -122,7 +145,7 @@ function createCheckRouter({ supabase, getUserFromToken, isProForUser, featureLi
       const result = await runCheck({ problem: input.problem, working: input.working, buildVersion });
       const event = (kind, severity, message, extra = {}, sessionId = who.anonSessionId) => logEvent({
         kind, severity, message, correlationId, userId: who.userId, sessionId, buildVersion,
-        payload: { ...result.stats, ...extra }, // counts and timings only, never the student's text
+        payload: { ...result.stats, ...input.source, ...extra }, // counts and timings only, never the student's text
       });
 
       if (result.status === 'unsupported') {
@@ -167,6 +190,72 @@ function createCheckRouter({ supabase, getUserFromToken, isProForUser, featureLi
     } catch (e) {
       console.error('[check] error:', e.message);
       if (!res.headersSent) res.status(500).json({ reason: 'internal', error: LOCKED.failed });
+    } finally {
+      if (slot) slot.release();
+    }
+  });
+
+  // ── POST /check/read-photo ────────────────────────────────────────────────
+  // The photo stays in memory for this request only: never stored, logged or
+  // returned. Reading is free, but only for someone who could run the check it
+  // leads to, so a used-up allowance is refused before the model is called.
+
+  const photoUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_PHOTO_BYTES, files: 1 },
+    fileFilter: (req, file, cb) => cb(null, MEDIA_TYPES.includes(file.mimetype)),
+  }).single('photo');
+
+  // Off unless CHECK_PHOTO_ENABLED=true: photo reading ships only after the
+  // real-photo test (STRATEGIC_DECISIONS.md, "Check input, photos and
+  // unfinished work"). Off, the route answers 404 like any unknown path.
+  router.post('/check/read-photo', async (req, res, next) => {
+    if (!photoEnabled) return next();
+    let slot = null;
+    try {
+      const who = await identify(req);
+      if (!who) return res.status(401).json({ error: 'Unauthorized' });
+      if (!withinPhotoRate(who.key)) return res.status(429).json({ reason: 'too_fast', error: LOCKED.tooFast });
+
+      slot = reserve(who.key);
+      const pass = await gate(who, slot.before);
+      slot.release();
+      slot = null;
+      if (!pass.allowed) return res.status(403).json(pass.refusal);
+
+      const uploadError = await new Promise((resolve) => photoUpload(req, res, resolve));
+      if (uploadError) {
+        const tooLarge = uploadError.code === 'LIMIT_FILE_SIZE';
+        return res.status(tooLarge ? 413 : 400).json({ reason: tooLarge ? 'photo_too_large' : 'photo_invalid', error: tooLarge ? PROPOSED.photoTooLarge : PROPOSED.photoType });
+      }
+      if (!req.file) return res.status(400).json({ reason: 'photo_type', error: PROPOSED.photoType });
+
+      const correlationId = newCorrelationId();
+      const result = await readPhoto(req.file.buffer, req.file.mimetype);
+      req.file.buffer = null; // done with the photo
+      const event = (severity, message, extra = {}) => logEvent({
+        kind: 'check.photo_read', severity, message, correlationId, userId: who.userId, sessionId: who.anonSessionId, buildVersion,
+        payload: { ...result.stats, outcome: result.status, ...extra }, // counts and timings only
+      });
+
+      if (result.status === 'failed') {
+        console.error(`[check/read-photo] failed: ${result.reason}`, result.error || '');
+        event('error', 'Photo could not be read', { reason: result.reason });
+        return res.status(500).json({ reason: 'photo_failed', error: PROPOSED.photoFailed });
+      }
+      if (result.status === 'unreadable') {
+        event('info', 'No working found in photo', { reason: result.reason });
+        return res.status(422).json({ reason: 'photo_unreadable', error: PROPOSED.photoUnreadable });
+      }
+      if (result.lines.length > MAX_WORKING_LINES || result.lines.join('\n').length > MAX_WORKING_CHARS || result.question.text.length > MAX_PROBLEM_CHARS) {
+        event('info', 'Photo working over the check limits', { reason: 'over_limit' });
+        return res.status(400).json({ reason: 'over_limit', error: LOCKED.overLimit });
+      }
+      event('info', 'Photo read');
+      res.json({ question: result.question, lines: result.lines, unclear: result.unclear, more_on_page: result.more_on_page, correlation_id: correlationId });
+    } catch (e) {
+      console.error('[check/read-photo] error:', e.message);
+      if (!res.headersSent) res.status(500).json({ reason: 'photo_failed', error: PROPOSED.photoFailed });
     } finally {
       if (slot) slot.release();
     }
@@ -252,4 +341,4 @@ function createCheckRouter({ supabase, getUserFromToken, isProForUser, featureLi
   return router;
 }
 
-module.exports = { createCheckRouter, MAX_PROBLEM_CHARS, MAX_WORKING_CHARS, MAX_WORKING_LINES, CHECKS_PER_MINUTE };
+module.exports = { createCheckRouter, MAX_PROBLEM_CHARS, MAX_WORKING_CHARS, MAX_WORKING_LINES, CHECKS_PER_MINUTE, PHOTOS_PER_MINUTE };

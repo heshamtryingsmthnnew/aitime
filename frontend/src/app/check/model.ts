@@ -290,3 +290,39 @@ export function checkDot(finalVerdict: FinalVerdict | null, firstBreakLine: numb
 
 export const LIMITS = { problemChars: 2000, workingChars: 4000, workingLines: 60 } as const;
 export const countLines = (text: string) => text.split(/\r\n|\r|\n/).filter((l) => l.trim()).length;
+
+// ── Photo input (v5.5.0) ────────────────────────────────────────────────────
+// NOT yet approved. Most of these are the words on the mockup the founder locked
+// the directions from (STRATEGIC_DECISIONS.md, "Check input, photos and
+// unfinished work"), which says new wording still needs the founder's word,
+// string by string. The ones marked "new" are not on the mockup at all.
+export const PHOTO = {
+  photoTab: 'Photo',
+  typeTab: 'Type',
+  addPhoto: 'Add a photo of your working.',
+  howItWorks: 'Ergo reads the question and every line from it. You see what it read before anything is checked.',
+  choose: 'Choose photo',
+  chooseOnPhone: 'Take or choose a photo',
+  dropOrPaste: 'or drop it anywhere on this page, or paste it',
+  reading: 'Reading your photo…', // new
+  foundInPhoto: 'found in your photo',
+  edit: 'Edit',
+  confirm: 'Confirm',
+  confirmed: 'Confirmed by you',
+  workedOut: 'The question isn’t written in your photo. Ergo worked this out from your lines. Is it right?',
+  notFound: 'Ergo couldn’t find the question in your photo. Type it here.',
+  replace: 'Replace photo',
+  matchPhoto: 'Make sure each line matches your photo. Click a line to fix it.',
+  confirmFirst: 'Confirm the question first.',
+  typeFirst: 'Type the question first.',
+  fixUnclear: 'Fix the lines marked [?] first. Ergo couldn’t make them out.', // new
+  moreOnPage: 'This photo has working for more than one problem. Ergo read the first one.', // new
+  viewPhoto: 'View photo',
+  hidePhoto: 'Hide photo', // new
+  photoAlt: 'Your photo of your working', // new, screen readers only
+  notAnImage: 'Ergo reads photos saved as JPEG, PNG, WebP or GIF.', // same as the server's
+  failed: 'Ergo couldn’t read this photo. Try again, or type it instead.', // same as the server's
+} as const;
+
+export const UNCLEAR = '[?]';
+export const hasUnclear = (line: string) => line.includes(UNCLEAR);

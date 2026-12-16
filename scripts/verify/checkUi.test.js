@@ -187,7 +187,7 @@ const made = (problem, steps, final) => checkOf(`${problem.kind} ${problem.expr}
   assert(!/undefined|NaN|\[object|null/.test(all) && !renderToStaticMarkup(createElement(CheckResult, { check: get('W4') })).includes('katex-error'), 'nothing unprintable reaches the page');
 
   console.log('\nCopy around the result');
-  const surface = read(APP, 'check', 'CheckSurface.tsx');
+  const surface = read(APP, 'check', 'CheckSurface.tsx') + read(APP, 'check', 'CheckInput.tsx'); // the input moved to its own file (v5.5.0)
   same([M.LOCKED.checking, M.LOCKED.another, M.LOCKED.hint, M.LOCKED.cta, M.LOCKED.notListed, M.LOCKED.deterministic],
     ['Checking…', 'Check another', 'Just checking an answer? Put it on one line.', 'Check your own working →', 'Not listed in search engines.', 'Every verdict comes from deterministic math, not from an AI.'], 'locked strings on the input, buttons and share page');
   assert(['checking', 'another', 'hint'].every((k) => surface.includes(`LOCKED.${k}`)) && surface.includes('Share this check'), 'and the input and buttons use them');

@@ -21,6 +21,7 @@ const tests = [
   'scripts/verify/checkUi.test.js',
   'scripts/verify/precalc.test.js',
   'scripts/verify/checkPrecalc.test.js',
+  'scripts/verify/checkPhoto.test.js',
 ];
 
 let allPassed = true;

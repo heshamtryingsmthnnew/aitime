@@ -21,6 +21,7 @@ const {
 const { runCheck } = require('./check/run');
 const { insertCheck } = require('./check/store');
 const { createCheckRouter } = require('./check/routes');
+const { readPhoto } = require('./check/photo');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -45,7 +46,7 @@ const batchUpload = multer({
   },
 });
 
-const BUILD_VERSION = "v5.4.0-precalculus";
+const BUILD_VERSION = "v5.5.0-check-screen";
 const WOLFRAM_APP_ID = process.env.WOLFRAM_APP_ID;
 const SOLUTION_MODEL = process.env.SOLUTION_MODEL || 'claude-sonnet-5-5';
 
@@ -3603,12 +3604,14 @@ app.post('/events', async (req, res) => {
   res.json({ ok: true });
 });
 
-// ---- Check mode: POST /check, /checks/:id, /checks/:id/share, public /c/:hash ----
+// ---- Check mode: POST /check, /check/read-photo, /checks/:id, /checks/:id/share, public /c/:hash ----
 app.use(createCheckRouter({
   supabase, getUserFromToken, logEvent, newCorrelationId, buildVersion: BUILD_VERSION,
   isProForUser, featureLimits: FEATURE_LIMITS, checkFeatureTaste, checkFeatureOnce, consumeFeatureTaste,
   insertCheck: (args) => insertCheck({ supabase, recomputeSessionName }, args),
   runCheck,
+  readPhoto,
+  photoEnabled: process.env.CHECK_PHOTO_ENABLED === 'true',
 }));
 
 if (process.env.RUN_VALIDATION_TESTS === "true") {

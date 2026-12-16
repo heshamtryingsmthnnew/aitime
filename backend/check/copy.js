@@ -17,4 +17,13 @@ const LOCKED = {
   failed: 'This check didn\u2019t finish, so there\u2019s no verdict. Try again.',
 };
 
-module.exports = { LOCKED };
+// Photo input (v5.5.0). NOT yet approved: proposed to the founder with the
+// photo screen, string by string. Nothing here ships until approved.
+const PROPOSED = {
+  photoUnreadable: 'Ergo couldn\u2019t find any working in this photo. Try a clearer photo, or type it instead.',
+  photoFailed: 'Ergo couldn\u2019t read this photo. Try again, or type it instead.',
+  photoTooLarge: 'This photo is too large. Try a smaller one.',
+  photoType: 'Ergo reads photos saved as JPEG, PNG, WebP or GIF.',
+};
+
+module.exports = { LOCKED, PROPOSED };

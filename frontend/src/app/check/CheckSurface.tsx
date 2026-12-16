@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import CheckResult, { ProblemMath, ProblemMeta } from './CheckResult';
-import { LIMITS, LOCKED, countLines } from './model';
-import { LABEL, MATH_ROW, MONO, PRIMARY_BUTTON, SECONDARY_BUTTON, SERIF } from './styles';
+import CheckInput from './CheckInput';
+import { LOCKED, PHOTO } from './model';
+import { LABEL, MATH_ROW, MONO, SECONDARY_BUTTON } from './styles';
 import type { CheckMode, ShownCheck } from './useCheckMode';
 
 type Props = { mode: CheckMode; signedIn: boolean; onRun: () => void; onAnother: () => void; onSignIn: () => void; onUpgrade: () => void };
@@ -18,6 +19,7 @@ export default function CheckSurface({ mode, signedIn, onRun, onAnother, onSignI
         <div className={`${MATH_ROW} text-[19px] text-zinc-50 sm:text-[22px]`}><ProblemMath check={check} /></div>
         <ProblemMeta check={check} />
       </section>
+      {mode.photoUrl && <PhotoToggle url={mode.photoUrl} />}
       <CheckResult check={check} />
       <div className="flex flex-wrap gap-2.5">
         {check.id && <Share key={check.id} check={check} setShared={mode.setShared} />}
@@ -27,58 +29,16 @@ export default function CheckSurface({ mode, signedIn, onRun, onAnother, onSignI
   );
 }
 
-// ── Input ───────────────────────────────────────────────────────────────────
-
-const FIELD = 'field-sizing-content w-full resize-none bg-transparent text-[14px] leading-[1.75] text-zinc-50 outline-none placeholder:text-zinc-600 disabled:opacity-50 sm:text-[15px]';
-// The character count only shows once it starts to matter.
-const nearLimit = (n: number, max: number) => (n > max * 0.8 ? `${n.toLocaleString('en-US')} of ${max.toLocaleString('en-US')} characters` : null);
-
-function CheckInput({ mode, signedIn, onRun, onSignIn, onUpgrade }: Omit<Props, 'onAnother'>) {
-  const { problem, setProblem, working, setWorking, checking, error } = mode;
-  const lines = countLines(working);
-  const counts = [`${lines} of ${LIMITS.workingLines} lines`, nearLimit(working.length, LIMITS.workingChars)].filter(Boolean).join(' · ');
-  const problemCount = nearLimit(problem.length, LIMITS.problemChars);
-  const submitOnEnter = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun(); }
-  };
+// The photo this check was read from, in this tab only. Never on a shared page.
+function PhotoToggle({ url }: { url: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="mx-auto w-full max-w-[720px] pt-[6vh] sm:pt-[12vh]">
-      <p className={`${SERIF} mb-7 text-center text-[24px] text-zinc-300 sm:mb-9 sm:text-[30px]`}>The answer, and the proof.</p>
-      <form onSubmit={(e) => { e.preventDefault(); onRun(); }} className="overflow-hidden rounded-2xl border border-white/[0.10] bg-white/[0.04] sm:rounded-[20px]">
-        <div className="px-3.5 pb-3 pt-3.5 sm:px-5 sm:pb-3.5 sm:pt-[18px]">
-          <div className="mb-2 flex items-baseline justify-between gap-3">
-            <label htmlFor="check-problem" className={LABEL}>Problem</label>
-            <span className="text-right text-[12px] text-[#8b8b94]">{problemCount || 'what you were asked'}</span>
-          </div>
-          <textarea id="check-problem" rows={1} value={problem} onChange={(e) => setProblem(e.target.value)} onKeyDown={submitOnEnter} disabled={checking} placeholder="Differentiate x^2 ln(x)" className={`${FIELD} max-h-[30vh]`} />
-        </div>
-        <div className="border-t border-white/[0.08] px-3.5 pb-3 pt-3.5 sm:px-5 sm:pb-3.5 sm:pt-[18px]">
-          <div className="mb-2 flex items-baseline justify-between gap-3">
-            <label htmlFor="check-working" className={LABEL}>Your working</label>
-            <span className="text-right text-[12px] text-[#8b8b94]">plain text, LaTeX or words</span>
-          </div>
-          <textarea id="check-working" rows={5} value={working} onChange={(e) => setWorking(e.target.value)} onKeyDown={submitOnEnter} disabled={checking} placeholder={'f\'(x) = 2x ln(x) + x^2 * 1/x\n= 2x ln(x) + x'} className={`${FIELD} max-h-[45vh] min-h-[8.75em]`} />
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-3.5 py-2.5 sm:px-5 sm:py-3">
-          <span className={`${MONO} min-w-0 text-[12px] text-[#8b8b94]`}>{counts}</span>
-          <button type="submit" disabled={checking} className={`${PRIMARY_BUTTON} shrink-0`}>
-            {checking ? <span className="animate-pulse">{LOCKED.checking}</span> : 'Check →'}
-          </button>
-        </div>
-      </form>
-
-      {error ? (
-        <div role="alert" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 text-[14px] leading-6 text-zinc-300">
-          <p className="min-w-0">{error.text}</p>
-          {error.reason === 'signed_out_check_used' && !signedIn && <button type="button" onClick={onSignIn} className={SECONDARY_BUTTON}>Sign in</button>}
-          {error.reason === 'free_checks_used' && <button type="button" onClick={onUpgrade} className={SECONDARY_BUTTON}>Upgrade to Pro</button>}
-        </div>
-      ) : (
-        <div className="mt-4 flex flex-col gap-1 text-[13px] leading-6 text-[#8b8b94]">
-          <p>Paste working from anywhere: your notes, ChatGPT, a classmate.</p>
-          <p>{LOCKED.hint}</p>
-        </div>
-      )}
+    <div className="-mt-2 flex flex-col items-start gap-2">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="min-h-[44px] text-[13px] text-zinc-400 underline decoration-white/25 underline-offset-4 hover:text-zinc-200">
+        {open ? PHOTO.hidePhoto : PHOTO.viewPhoto}
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, never uploaded */}
+      {open && <img src={url} alt={PHOTO.photoAlt} className="max-h-[420px] w-auto max-w-full rounded-md object-contain" />}
     </div>
   );
 }
